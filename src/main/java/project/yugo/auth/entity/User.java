@@ -9,7 +9,7 @@ import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-import project.yugo.auth.entity.enums.PassengerType;
+import project.yugo.auth.entity.enums.UserType;
 import project.yugo.auth.entity.enums.Role;
 
 @Entity
@@ -43,7 +43,7 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "user_type")
-    private PassengerType passengerType;
+    private UserType userType;
 
     private boolean isVerified = false;
 
