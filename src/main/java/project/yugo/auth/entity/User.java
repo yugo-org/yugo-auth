@@ -29,7 +29,7 @@ public class User {
     private String email;
 
     @Column(unique = true, nullable = false)
-    private Long phone;
+    private String phone;
 
     @Column(nullable = false)
     private String fullName;

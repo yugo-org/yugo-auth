@@ -1,15 +1,13 @@
 package project.yugo.auth.security;
 
-
-
-import com.quizapp.backend.service.UserDetailService;
+import project.yugo.auth.service.UserDetailService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -18,18 +16,12 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import java.io.IOException;
 
 @Component
+@RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
     private final UserDetailService userDetailService;
     private final StringRedisTemplate redisTemplate;
-
-    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider, 
-                                 StringRedisTemplate redisTemplate, UserDetailService userDetailService) {
-        this.tokenProvider = tokenProvider;
-        this.userDetailService = userDetailService;
-        this.redisTemplate = redisTemplate;
-    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -38,22 +30,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String jwt = getJwtFromRequest(request);
 
-            if (jwt != null && tokenProvider.validateToken(jwt)) {
-                // Check if the token is blacklisted
-                if (Boolean.TRUE.equals(redisTemplate.hasKey("blacklist:" + jwt))) {
-                    throw new RuntimeException("Token is blacklisted");
-                }
+            if (jwt != null && tokenProvider.validateToken(jwt) && !tokenProvider.isTokenBlacklisted(jwt)) {
+                String phone = tokenProvider.getPhoneFromJWT(jwt);
+                var userDetails = userDetailService.loadUserByUsername(phone);
 
-                String username = tokenProvider.getUsernameFromJWT(jwt);
-                UserDetails userDetails = userDetailService.loadUserByUsername(username);
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                var authentication = new UsernamePasswordAuthenticationToken(
                         userDetails, null, userDetails.getAuthorities());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         } catch (Exception ex) {
-            logger.error("Could not set user authentication in security context", ex);
+            logger.error("Failed to set user authentication", ex);
         }
 
         filterChain.doFilter(request, response);
