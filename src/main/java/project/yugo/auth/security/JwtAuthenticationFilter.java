@@ -30,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String jwt = getJwtFromRequest(request);
 
-            if (jwt != null && tokenProvider.validateToken(jwt) && !tokenProvider.isTokenBlacklisted(jwt)) {
+            if (jwt != null && tokenProvider.validateToken(jwt) ) {
                 String phone = tokenProvider.getPhoneFromJWT(jwt);
                 var userDetails = userDetailService.loadUserByUsername(phone);
 
