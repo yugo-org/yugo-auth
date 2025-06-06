@@ -32,4 +32,13 @@ public class GlobalExceptionHandler extends RuntimeException {
     public ResponseEntity<String> handleDuplicateResource(DuplicateResourceException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.CONFLICT);
     }
+
+    @ExceptionHandler(InvalidInputException.class)
+    public ResponseEntity<String> handleInvalidInput(InvalidInputException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
+    @ExceptionHandler(RequestFailedException.class)
+    public ResponseEntity<String> handleRequestFailed(RequestFailedException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
 }
