@@ -12,5 +12,5 @@ public class UserDTO {
     private String phone;
     private Role role;
     private UserType userType;
-    private boolean isVerified;
+    private boolean isActive;
 }
