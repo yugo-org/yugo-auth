@@ -33,7 +33,7 @@ public class UserDocuments {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "doc_type", nullable = false, length = 20)
-    private DocumentType type = DocumentType.OTHER;
+    private DocumentType documentType = DocumentType.OTHER;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "verification_purpose", length = 30)
@@ -43,9 +43,16 @@ public class UserDocuments {
     @NotNull
     private String documentUrl;
 
+    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    private String rejectionReason;
+
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 20, nullable = false)
     private DocumentVerificationStatus status = DocumentVerificationStatus.PENDING;
+
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt; // When admin verified the document
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
