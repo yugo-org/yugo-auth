@@ -171,9 +171,9 @@ public class AuthService {
         if (registerRequest.getPassword().length() < 6) {
             throw new InvalidInputException("Password must be at least 6 characters long");
         }
-        if (registerRequest.getOtpCode() == null || registerRequest.getOtpCode().isEmpty()) {
-            throw new InvalidInputException("OTP code is required for registration");
-        }
+//        if (registerRequest.getOtpCode() == null || registerRequest.getOtpCode().isEmpty()) {
+//            throw new InvalidInputException("OTP code is required for registration");
+//        }
 
         // 2. Check if user already exists
         if (userRepository.existsByPhone(registerRequest.getPhone())) {
@@ -358,6 +358,7 @@ public class AuthService {
                 .role(user.getRole() != null ? user.getRole().name() : null)
                 .userType(user.getUserType() != null ? user.getUserType().name() : null) // Add this line
                 .isActive(user.isActive())
+                .userVerificationStatus(user.getVerificationStatus())
                 .build();
     }
 }

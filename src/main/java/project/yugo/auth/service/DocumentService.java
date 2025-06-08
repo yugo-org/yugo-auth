@@ -29,20 +29,28 @@ public class DocumentService {
 
     private final UserRepository userRepository;
     private final UserDocumentRepository documentRepository;
+    private final CloudflareService cloudflareService;
 
 
     public DocumentUploadResponse uploadDocument(DocumentUploadRequest request) {
         User user = userRepository.findById(UUID.fromString(request.getUserId()))
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
+        String imageUrl = cloudflareService.uploadImage(request.getFile());
+
         UserDocuments doc = UserDocuments.builder()
                 .user(user)
                 .documentType(request.getDocumentType())
-                .documentUrl(request.getDocumentUrl())
-                .verificationPurpose(VerificationPurpose.valueOf(request.getDescription()))
+                .documentUrl(imageUrl)
                 .status(DocumentVerificationStatus.PENDING)
                 .createdAt(LocalDateTime.now())
                 .build();
+
+        if (request.getVerificationPurpose() != null) {
+            doc.setVerificationPurpose(VerificationPurpose.valueOf(request.getVerificationPurpose().toUpperCase()));
+        } else {
+            doc.setVerificationPurpose(VerificationPurpose.IDENTITY_VERIFICATION);
+        }
 
         UserDocuments saved = documentRepository.save(doc);
 
@@ -56,8 +64,10 @@ public class DocumentService {
 
     @Transactional
     public DocumentVerificationResponse verifyDocument(DocumentVerificationRequest request) {
-        UserDocuments doc = documentRepository.findById(request.getDocumentId())
-                .orElseThrow(() -> new ResourceNotFoundException("Document not found"));
+            UserDocuments doc = (UserDocuments) documentRepository.findByUser(request.getUser());
+            if(doc == null) {
+                throw new ResourceNotFoundException("Documents not found");
+            }
 
         if (doc.getStatus() != DocumentVerificationStatus.PENDING) {
             throw new InvalidInputException("Document already reviewed");
