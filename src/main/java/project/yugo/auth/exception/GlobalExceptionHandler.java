@@ -41,4 +41,8 @@ public class GlobalExceptionHandler extends RuntimeException {
     public ResponseEntity<String> handleRequestFailed(RequestFailedException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
+    @ExceptionHandler(TokenMismatchException.class)
+    public ResponseEntity<String> handleCodeMismatch(TokenMismatchException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
 }
