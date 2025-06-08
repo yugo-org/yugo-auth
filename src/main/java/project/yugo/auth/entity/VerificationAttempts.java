@@ -25,7 +25,7 @@ public class VerificationAttempts {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
-    private User userId;
+    private User user;
 
     @Column(name = "attempt_type", nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
