@@ -180,10 +180,10 @@ public class JwtTokenProvider {
         if (jwtSecret == null || jwtSecret.isEmpty()) {
             throw new IllegalArgumentException("JWT secret is not set or empty");
         }
-        System.out.println("jwt : " + jwtSecret);
+//        System.out.println("jwt : " + jwtSecret);
 
         String filteredSecret = jwtSecret.trim();
-        System.out.println("filtered : " + filteredSecret);
+//        System.out.println("filtered : " + filteredSecret);
 
         byte[] keyBytes = Base64.getDecoder().decode(filteredSecret);
         return Keys.hmacShaKeyFor(keyBytes);
