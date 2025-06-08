@@ -1,7 +1,10 @@
 package project.yugo.auth.service;
 
 import org.springframework.util.StringUtils;
-import project.yugo.auth.dto.*;
+import project.yugo.auth.dto.request.AuthRequest;
+import project.yugo.auth.dto.request.RegisterRequest;
+import project.yugo.auth.dto.response.AuthResponse;
+import project.yugo.auth.entity.enums.OtpType;
 import project.yugo.auth.entity.enums.Role;
 import project.yugo.auth.entity.enums.UserType;
 import project.yugo.auth.entity.enums.UserVerificationStatus;
@@ -21,7 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import project.yugo.auth.dto.UserResponse;
+import project.yugo.auth.dto.response.UserResponse;
 import project.yugo.auth.entity.User;
 
 import java.util.Set;
@@ -46,6 +49,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final StringRedisTemplate redisTemplate;
+    private final OtpService otpService;
 
     @Transactional
     public AuthResponse authenticateUser(AuthRequest authRequest) {
@@ -64,7 +68,7 @@ public class AuthService {
         String accessToken = tokenProvider.generateToken(authentication);
         String refreshToken = tokenProvider.generateRefreshToken(authentication);
 
-        System.out.println("accessToken: " + accessToken + ", refreshToken: " + refreshToken);
+//        System.out.println("accessToken: " + accessToken + ", refreshToken: " + refreshToken);
         String family = UUID.randomUUID().toString();
 
         storeRefreshToken(authentication.getName(), refreshToken, family);
@@ -138,6 +142,23 @@ public class AuthService {
 
     @Transactional
     public UserResponse registerUser(RegisterRequest registerRequest) {
+        //mocking phone verification check
+//        String phone = registerRequest.getPhone();
+//        System.out.println(phone);
+//        String phoneVerifyKey = "verified:PHONE:" + phone;
+//        System.out.println(phoneVerifyKey);
+
+//        log.info("🔐 Checking if phone number is verified - key: {}", phoneVerifyKey);
+//        String isVerified = redisTemplate.opsForValue().get(phoneVerifyKey);
+//        log.info("📊 Phone verification status: {}", isVerified);
+//
+//        if (isVerified == null || !isVerified.equals("true")) {
+//            throw new InvalidInputException("Phone number must be verified before registration.");
+//        }
+
+
+
+        // 1. Basic validation
         if (registerRequest.getFullName() == null || registerRequest.getFullName().isEmpty()) {
             throw new InvalidInputException("Full name is required");
         }
@@ -150,32 +171,54 @@ public class AuthService {
         if (registerRequest.getPassword().length() < 6) {
             throw new InvalidInputException("Password must be at least 6 characters long");
         }
-        // Consider adding more password strength validation here
+        if (registerRequest.getOtpCode() == null || registerRequest.getOtpCode().isEmpty()) {
+            throw new InvalidInputException("OTP code is required for registration");
+        }
 
+        // 2. Check if user already exists
         if (userRepository.existsByPhone(registerRequest.getPhone())) {
             throw new DuplicateResourceException("Phone number already registered");
         }
+
+//        // 3. OTP verification
+//        boolean verified = otpService.verifyOtp(registerRequest.getPhone(), registerRequest.getOtpCode(), OtpType.PHONE);
+//        if (!verified) {
+//            throw new InvalidTokenException("Invalid or expired OTP");
+//        }
+
+        // 4. Create and save user
         User user = User.builder()
                 .phone(registerRequest.getPhone())
                 .password(passwordEncoder.encode(registerRequest.getPassword()))
                 .fullName(registerRequest.getFullName())
                 .role(Role.PASSENGER)
                 .userType(registerRequest.getUserType() != null ? registerRequest.getUserType() : UserType.REGULAR)
-                .verificationStatus(UserVerificationStatus.UNVERIFIED)
+                .verificationStatus(UserVerificationStatus.PHONE_VERIFIED)
                 .build();
 
         User savedUser = userRepository.save(user);
+//        redisTemplate.delete(phoneVerifyKey);
+//        log.info("🎉 User registered successfully with phone: {}", phone);
+        // Clean up verified state if needed
         return mapToUserDto(savedUser);
     }
 
-    //    @Transactional
-    //    public void verifyPhone(VerifyRequest request) {
-    //        otpService.verifyOTP(request.getRecipient(), request.getCode(), OtpVerification.OtpType.PHONE_VERIFICATION);
-    //        userRepository.findByPhone(request.getRecipient()).ifPresent(user -> {
-    //            user.setPhoneVerified(true);
-    //            userRepository.save(user);
-    //        });
-    //    }
+
+    // Method to send OTP (delegates to OtpService)
+    public void sendOtp(String recipient, OtpType otpType) {
+        if (recipient == null || recipient.isEmpty()) {
+            throw new InvalidInputException("Recipient cannot be empty");
+        }
+        otpService.sendOtp(recipient, otpType);
+    }
+
+    // Method to verify OTP (delegates to OtpService)
+    public boolean verifyOtp(String recipient, String code, OtpType otpType) {
+        if (recipient == null || recipient.isEmpty() || code == null || code.isEmpty()) {
+            throw new InvalidInputException("Recipient and code must be provided");
+        }
+        return otpService.verifyOtp(recipient, code, otpType);
+    }
 
     @Transactional
     public void logout(HttpServletRequest request) {
