@@ -1,13 +1,10 @@
-package project.yugo.auth.dto;
+package project.yugo.auth.dto.response;
 
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import project.yugo.auth.entity.User;
-
-import java.util.Date;
 
 @Data
 @AllArgsConstructor
