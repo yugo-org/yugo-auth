@@ -1,4 +1,4 @@
-package project.yugo.auth.dto;
+package project.yugo.auth.dto.request;
 
 
 import io.swagger.v3.oas.annotations.media.Schema;

@@ -1,4 +1,4 @@
-package project.yugo.auth.dto;
+package project.yugo.auth.dto.request;
 
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import project.yugo.auth.entity.enums.OtpType;
 import project.yugo.auth.entity.enums.Role;
 import project.yugo.auth.entity.enums.UserType;
 
@@ -24,4 +25,6 @@ public class RegisterRequest {
     private String password;
     private Role role;
     private UserType userType = UserType.REGULAR;
+    private OtpType otpType = OtpType.PHONE;
+    private String otpCode;
 }
