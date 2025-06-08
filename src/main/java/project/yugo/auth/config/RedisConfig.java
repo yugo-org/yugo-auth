@@ -1,4 +1,4 @@
-package project.yugo.auth.config;
+package com.quizapp.backend.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

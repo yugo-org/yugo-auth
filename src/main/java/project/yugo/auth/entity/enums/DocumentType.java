@@ -1,6 +1,6 @@
 package project.yugo.auth.entity.enums;
 
-public enum DocumentType {
+public enum UserDocumentType {
     STUDENT_ID,
     PASSPORT,
     CITIZENSHIP,
