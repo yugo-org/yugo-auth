@@ -2,6 +2,7 @@ package project.yugo.auth.dto.request;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.springframework.web.multipart.MultipartFile;
 import project.yugo.auth.entity.enums.DocumentType;
 
 
@@ -15,7 +16,9 @@ public class DocumentUploadRequest {
     private DocumentType documentType;
 
     @NotNull
-    private String documentUrl; // assume uploaded to Cloudflare R2 or similar
+    private MultipartFile file; // assume uploaded to Cloudflare R2 or similar
+
+    private String verificationPurpose;
 
     private String description;
 }
