@@ -3,7 +3,10 @@ package project.yugo.auth.controller;
 import jakarta.servlet.http.Cookie;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import project.yugo.auth.dto.*;
+import project.yugo.auth.dto.request.AuthRequest;
+import project.yugo.auth.dto.request.RegisterRequest;
+import project.yugo.auth.dto.response.AuthResponse;
+import project.yugo.auth.dto.response.UserResponse;
 import project.yugo.auth.security.JwtTokenProvider;
 import project.yugo.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -57,6 +60,22 @@ public class AuthController {
         clearRefreshTokenCookie(response);
         return ResponseEntity.noContent().build();
     }
+//    @PostMapping("/send-otp")
+//    public ResponseEntity<?> sendOtp(@RequestBody OtpRequest request) {
+//        String userKey = "otp:" + request.getUserId();
+//
+//        boolean allowed = rateLimiterService.isAllowed(userKey, 3, Duration.ofMinutes(10));
+//
+//        if (!allowed) {
+//            long retryAfter = rateLimiterService.getRemainingTTL(userKey);
+//            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+//                    .body("Too many OTP requests. Try again in " + retryAfter + " seconds.");
+//        }
+//
+//        otpService.sendOtpToUser(request);
+//        return ResponseEntity.ok("OTP sent successfully.");
+//    }
+
 
     @GetMapping("/status")
     public String getAuthStatus() {
