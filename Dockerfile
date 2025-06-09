@@ -1,0 +1,13 @@
+# Dockerfile
+FROM eclipse-temurin:21-jdk-alpine
+
+WORKDIR /app
+
+COPY ./target/yugo-auth.jar ./app.jar
+
+ENV JAVA_OPTS=""
+ENV SPRING_CONFIG_LOCATION=classpath:/application.properties
+
+EXPOSE 8080
+
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

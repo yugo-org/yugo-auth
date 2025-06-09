@@ -1,0 +1,47 @@
+version: '3.9'
+
+services:
+  yugo-auth:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: yugo-auth
+    env_file:
+      - .env
+    ports:
+      - "8081:8080"
+    depends_on:
+      - auth-db
+      - auth-redis
+    networks:
+      - yugo-net
+
+  auth-db:
+    image: postgres:16-alpine
+    container_name: yugo-auth-db
+    restart: always
+    environment:
+      POSTGRES_DB: yugo_auth
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata-auth:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - yugo-net
+
+  auth-redis:
+    image: redis:7-alpine
+    container_name: yugo-auth-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - yugo-net
+
+volumes:
+  pgdata-auth:
+
+networks:
+  yugo-net:
+    driver: bridge
