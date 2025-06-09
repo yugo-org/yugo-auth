@@ -1,7 +1,8 @@
-version: '3.9'
 
 services:
   yugo-auth:
+    environment:
+      - DB_URL=jdbc:postgresql://auth-db:5432/yugo_auth
     build:
       context: .
       dockerfile: Dockerfile
