@@ -1,0 +1,16 @@
+package com.yugo.auth.dto;
+
+
+import lombok.Data;
+import com.yugo.auth.entity.enums.UserType;
+import com.yugo.auth.entity.enums.Role;
+
+@Data
+public class UserDTO {
+    private String fullName;
+    private String email;
+    private String phone;
+    private Role role;
+    private UserType userType;
+    private boolean isActive;
+}

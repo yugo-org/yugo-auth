@@ -194,7 +194,7 @@ All endpoints are prefixed with `/api/auth`.
 ## 📂 Project Structure
 
 ```
-project/
+com/
 └── yugo-auth/
     ├── config/         # Configuration (security, mail, etc.)
     ├── controller/     # REST API endpoints

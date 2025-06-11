@@ -1,1 +1,1 @@
-org.springframework.context.ApplicationContextInitializer=project.yugo.auth.DotenvInitializer
+org.springframework.context.ApplicationContextInitializer=com.yugo.auth.DotenvInitializer
