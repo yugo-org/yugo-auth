@@ -130,7 +130,7 @@ public class JwtTokenProvider {
     }
 
     // Parse token and handle exceptions
-    private Claims parseToken(String token) {
+    public Claims parseToken(String token) {
         try {
             return Jwts.parser()
                     .verifyWith(getSigningKey())

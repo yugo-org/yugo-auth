@@ -1,5 +1,11 @@
 package com.yugo.auth.controller;
 
+import com.yugo.auth.entity.enums.Role;
+import com.yugo.auth.service.CacheService;
+import com.yugo.common.constants.ErrorCodes;
+import com.yugo.common.dto.auth.UserValidationResponse;
+import com.yugo.common.exception.ForbiddenException;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.Cookie;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
@@ -17,6 +23,10 @@ import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -24,6 +34,9 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
     private final AuthService authService;
     private final JwtTokenProvider jwtTokenProvider;
+    private final CacheService cacheService;
+
+    private final JwtTokenProvider tokenProvider;
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> authenticateUser(
@@ -93,6 +106,40 @@ public class AuthController {
         addRefreshTokenCookie(response, authResponse.getRefreshToken());
 
         return ResponseEntity.ok(authResponse);
+    }
+    @GetMapping("/validate")
+    public ResponseEntity<UserValidationResponse> validateToken(
+            @RequestHeader("Authorization") String token,
+            @RequestParam(required = false) List<Role> requiredRoles) {
+
+        // 1. Validate with cache
+        return cacheService.get(token)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> validateFreshToken(token, requiredRoles));
+    }
+
+    private ResponseEntity<UserValidationResponse> validateFreshToken(
+            String token, List<Role> requiredRoles) {
+
+        // 2. Verify JWT
+        Claims claims = jwtTokenProvider.parseToken(token.replace("Bearer ", ""));
+
+        // 3. Check roles
+        if (requiredRoles != null && !requiredRoles.contains(Role.valueOf(claims.get("role", String.class)))) {
+            throw new ForbiddenException("",ErrorCodes.ACCESS_DENIED);
+        }
+
+        // 4. Build response
+        UserValidationResponse response = UserValidationResponse.builder()
+                .userId(UUID.fromString(claims.getSubject()))
+                .role(claims.get("role", String.class))
+                .isValid(true)
+                .build();
+
+        // 5. Cache for 5 minutes
+        cacheService.put(token, response, Duration.ofMinutes(5));
+
+        return ResponseEntity.ok(response);
     }
 
 

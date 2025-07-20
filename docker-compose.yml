@@ -3,6 +3,8 @@ services:
   yugo-auth:
     environment:
       - DB_URL=jdbc:postgresql://auth-db:5432/yugo_auth
+      - REDIS_HOST=auth-redis
+      - REDIS_PORT=6379
     build:
       context: .
       dockerfile: Dockerfile
@@ -22,13 +24,14 @@ services:
     container_name: yugo-auth-db
     restart: always
     environment:
-      POSTGRES_DB: yugo_auth
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      - DB_URL=jdbc:postgresql://auth-db:5432/yugo_auth
+      - REDIS_HOST=auth-redis
+      - REDIS_PORT=6379
+
     volumes:
       - pgdata-auth:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "5434:5432"
     networks:
       - yugo-net
 
