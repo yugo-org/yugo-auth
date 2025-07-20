@@ -63,3 +63,4 @@ jobs:
           tags: |
             subashdhami/yugo-auth:latest
             subashdhami/yugo-auth:${{ env.SHORT_SHA }}
+
