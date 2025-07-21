@@ -1,12 +1,14 @@
 package com.yugo.auth.security;
 
 import com.yugo.auth.entity.User;
+import com.yugo.auth.entity.enums.Role;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.UUID;
 
 public class UserPrincipal implements UserDetails {
 
@@ -22,7 +24,13 @@ public class UserPrincipal implements UserDetails {
                 new SimpleGrantedAuthority("ROLE_" + user.getRole().name())
         );
     }
+    public Role getRole() {
+        return user.getRole();
+    }
 
+    public UUID getId() {
+        return user.getId();
+    }
     @Override
     public String getPassword() {
         return user.getPassword();

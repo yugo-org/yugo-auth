@@ -14,7 +14,7 @@ import com.yugo.auth.security.*;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-    
+
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -65,13 +65,15 @@ public class AuthService {
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        String accessToken = tokenProvider.generateToken(authentication);
-        String refreshToken = tokenProvider.generateRefreshToken(authentication);
+        // Get UserPrincipal from authentication
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
 
-//        System.out.println("accessToken: " + accessToken + ", refreshToken: " + refreshToken);
+        // Generate tokens with UUID and phone
+        String accessToken = tokenProvider.generateToken(userPrincipal.getId(), userPrincipal.getPhone(), userPrincipal.getRole());
+        String refreshToken = tokenProvider.generateRefreshToken(userPrincipal.getId(), userPrincipal.getPhone(), userPrincipal.getRole());
+
         String family = UUID.randomUUID().toString();
-
-        storeRefreshToken(authentication.getName(), refreshToken, family);
+        storeRefreshToken(userPrincipal.getId().toString(), refreshToken, family);
 
         return AuthResponse.builder()
                 .accessToken(accessToken)
@@ -85,38 +87,40 @@ public class AuthService {
     @Transactional
     public AuthResponse refreshToken(String refreshToken) {
         // Validate the refresh token
-        if (!tokenProvider.validateRefreshToken(refreshToken)) {
+        if (!tokenProvider.validateToken(refreshToken)) {
             throw new InvalidTokenException("Invalid or expired refresh token");
         }
+
+        // Get user ID from refresh token
+        UUID userId = tokenProvider.getUserIdFromJWT(refreshToken);
+        String phone = tokenProvider.getPhoneFromJWT(refreshToken);
 
         // Verify token exists in Redis
         String redisKey = REFRESH_PREFIX + refreshToken;
         String familyKey = FAMILY_PREFIX + refreshToken;
-        String storedPhone = redisTemplate.opsForValue().get(redisKey);
+        String storedUserId = redisTemplate.opsForValue().get(redisKey);
         String tokenFamily = redisTemplate.opsForValue().get(familyKey);
-        if (storedPhone == null || tokenFamily == null) {
+
+        if (storedUserId == null || tokenFamily == null) {
             // Possible reuse attack - invalidate all user tokens
-            String phone = tokenProvider.getPhoneFromRefreshToken(refreshToken);
-            invalidateAllUserTokens(phone);
+            invalidateAllUserTokens(userId.toString());
             throw new InvalidTokenException("Refresh token has been revoked");
         }
 
-        // Get phone from token and verify it matches Redis
-        String tokenPhone = tokenProvider.getPhoneFromJWT(refreshToken);
-
-        if (!tokenPhone.equals(storedPhone)) {
+        // Verify stored user ID matches token
+        if (!userId.toString().equals(storedUserId)) {
             throw new InvalidTokenException("Token mismatch");
         }
 
         // Get user details
-        User user = userRepository.findByPhone(tokenPhone)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         // Generate new tokens
-        String newAccessToken = tokenProvider.generateToken(tokenPhone);
-        String newRefreshToken = tokenProvider.generateRefreshToken(tokenPhone);
+        String newAccessToken = tokenProvider.generateToken(userId, phone, user.getRole());
+        String newRefreshToken = tokenProvider.generateRefreshToken(userId, phone, user.getRole());
 
-        updateRefreshToken(tokenPhone, refreshToken, newRefreshToken);
+        updateRefreshToken(userId.toString(), refreshToken, newRefreshToken);
 
         return AuthResponse.builder()
                 .accessToken(newAccessToken)
@@ -127,10 +131,10 @@ public class AuthService {
                 .build();
     }
 
-    private void invalidateAllUserTokens(String phone) {
+    private void invalidateAllUserTokens(String userId) {
         // Find all refresh tokens for user
         Set<String> userTokens = redisTemplate.keys(REFRESH_PREFIX + "*").stream()
-                .filter(key -> phone.equals(redisTemplate.opsForValue().get(key)))
+                .filter(key -> userId.equals(redisTemplate.opsForValue().get(key)))
                 .collect(Collectors.toSet());
 
         // Delete all tokens and their families
@@ -155,9 +159,6 @@ public class AuthService {
 //        if (isVerified == null || !isVerified.equals("true")) {
 //            throw new InvalidInputException("Phone number must be verified before registration.");
 //        }
-
-
-
         // 1. Basic validation
         if (registerRequest.getFullName() == null || registerRequest.getFullName().isEmpty()) {
             throw new InvalidInputException("Full name is required");
@@ -171,7 +172,7 @@ public class AuthService {
         if (registerRequest.getPassword().length() < 6) {
             throw new InvalidInputException("Password must be at least 6 characters long");
         }
-//        if (registerRequest.getOtpCode() == null || registerRequest.getOtpCode().isEmpty()) {
+        //        if (registerRequest.getOtpCode() == null || registerRequest.getOtpCode().isEmpty()) {
 //            throw new InvalidInputException("OTP code is required for registration");
 //        }
 
@@ -180,13 +181,13 @@ public class AuthService {
             throw new DuplicateResourceException("Phone number already registered");
         }
 
-//        // 3. OTP verification
+        //        // 3. OTP verification
 //        boolean verified = otpService.verifyOtp(registerRequest.getPhone(), registerRequest.getOtpCode(), OtpType.PHONE);
 //        if (!verified) {
 //            throw new InvalidTokenException("Invalid or expired OTP");
 //        }
 
-        // 4. Create and save user
+        // 3. Create and save user
         User user = User.builder()
                 .phone(registerRequest.getPhone())
                 .password(passwordEncoder.encode(registerRequest.getPassword()))
@@ -197,12 +198,10 @@ public class AuthService {
                 .build();
 
         User savedUser = userRepository.save(user);
-//        redisTemplate.delete(phoneVerifyKey);
-//        log.info("🎉 User registered successfully with phone: {}", phone);
-        // Clean up verified state if needed
         return mapToUserDto(savedUser);
     }
 
+    // ... (other methods like sendOtp, verifyOtp remain unchanged)
 
     // Method to send OTP (delegates to OtpService)
     public void sendOtp(String recipient, OtpType otpType) {
@@ -223,17 +222,15 @@ public class AuthService {
     @Transactional
     public void logout(HttpServletRequest request) {
         try {
-            // Get the current authentication
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
             if (authentication == null) {
                 throw new InvalidInputException("User is not authenticated");
             }
 
-            // Get username from authentication
-            String username = authentication.getName();
-
-            System.out.println("Logging out user: " + username);
+            // Get user ID from authentication
+            UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+            String userId = userPrincipal.getId().toString();
 
             // Invalidate access token
             String accessToken = getCurrentToken(request);
@@ -242,7 +239,7 @@ public class AuthService {
             }
 
             // Remove all refresh tokens for the user from Redis
-            String userRefreshTokensKey = USER_REFRESH_TOKENS_PREFIX + username;
+            String userRefreshTokensKey = USER_REFRESH_TOKENS_PREFIX + userId;
             Set<String> refreshTokens = redisTemplate.opsForSet().members(userRefreshTokensKey);
             if (refreshTokens != null) {
                 for (String refreshToken : refreshTokens) {
@@ -256,21 +253,28 @@ public class AuthService {
             SecurityContextHolder.clearContext();
 
             // Clear user sessions
-            redisTemplate.delete(USER_SESSIONS_PREFIX + username);
+            redisTemplate.delete(USER_SESSIONS_PREFIX + userId);
 
         } catch (Exception e) {
             log.error("Logout failed", e);
             throw new RequestFailedException("Logout failed: " + e.getMessage());
         }
     }
+    @Transactional
+    public void activateUser(UUID userId) {
+        userRepository.findById(userId).ifPresent(user -> {
+            user.setActive(true);
+            userRepository.save(user);
+        });
+    }
 
-    private void storeRefreshToken(String phone, String refreshToken, String family) {
+    private void storeRefreshToken(String userId, String refreshToken, String family) {
         // Store refresh token with family in Redis
         String redisKey = REFRESH_PREFIX + refreshToken;
         String familyKey = FAMILY_PREFIX + refreshToken;
         redisTemplate.opsForValue().set(
                 redisKey,
-                phone,
+                userId,
                 tokenProvider.getRefreshExpirationMs(),
                 TimeUnit.MILLISECONDS
         );
@@ -283,17 +287,12 @@ public class AuthService {
         );
 
         // Add refresh token to user's set for easy invalidation
-        String userRefreshTokensKey = USER_REFRESH_TOKENS_PREFIX + phone;
+        String userRefreshTokensKey = USER_REFRESH_TOKENS_PREFIX + userId;
         redisTemplate.opsForSet().add(userRefreshTokensKey, refreshToken);
         redisTemplate.expire(userRefreshTokensKey, tokenProvider.getRefreshExpirationMs(), TimeUnit.MILLISECONDS);
     }
 
-    private boolean isValidRefreshToken(String phone, String refreshToken) {
-        String storedToken = redisTemplate.opsForValue().get(REFRESH_PREFIX + phone);
-        return refreshToken.equals(storedToken);
-    }
-
-    private void updateRefreshToken(String phone, String oldToken, String newToken) {
+    private void updateRefreshToken(String userId, String oldToken, String newToken) {
         String oldRedisKey = REFRESH_PREFIX + oldToken;
         String oldFamilyKey = FAMILY_PREFIX + oldToken;
         redisTemplate.delete(oldRedisKey);
@@ -305,7 +304,7 @@ public class AuthService {
 
         redisTemplate.opsForValue().set(
                 newRedisKey,
-                phone,
+                userId,
                 tokenProvider.getRefreshExpirationMs(),
                 TimeUnit.MILLISECONDS
         );
@@ -317,7 +316,7 @@ public class AuthService {
         );
 
         // Update user's set of refresh tokens
-        String userRefreshTokensKey = USER_REFRESH_TOKENS_PREFIX + phone;
+        String userRefreshTokensKey = USER_REFRESH_TOKENS_PREFIX + userId;
         redisTemplate.opsForSet().remove(userRefreshTokensKey, oldToken);
         redisTemplate.opsForSet().add(userRefreshTokensKey, newToken);
         redisTemplate.expire(userRefreshTokensKey, tokenProvider.getRefreshExpirationMs(), TimeUnit.MILLISECONDS);
@@ -331,8 +330,8 @@ public class AuthService {
                 redisTemplate.opsForValue().set(blacklistKey, "true", expiration, TimeUnit.MILLISECONDS);
 
                 // Add to user's blacklisted tokens
-                String username = tokenProvider.getPhoneFromJWT(token);
-                String userBlacklistKey = USER_BLACKLIST_PREFIX + username;
+                UUID userId = tokenProvider.getUserIdFromJWT(token);
+                String userBlacklistKey = USER_BLACKLIST_PREFIX + userId;
                 redisTemplate.opsForSet().add(userBlacklistKey, token);
                 redisTemplate.expire(userBlacklistKey, expiration, TimeUnit.MILLISECONDS);
             }
@@ -356,9 +355,21 @@ public class AuthService {
                 .phone(user.getPhone())
                 .fullName(user.getFullName())
                 .role(user.getRole() != null ? user.getRole().name() : null)
-                .userType(user.getUserType() != null ? user.getUserType().name() : null) // Add this line
+                .userType(user.getUserType() != null ? user.getUserType().name() : null)
                 .isActive(user.isActive())
                 .userVerificationStatus(user.getVerificationStatus())
                 .build();
+    }
+
+    public boolean isUserActive(UUID userId) {
+        return userRepository.findById(userId)
+                .map(User::isActive)  // Adjust based on your user entity
+                .orElse(false);
+    }
+
+    public UserType getUserTypeFor(UUID userId) {
+        return userRepository.findById(userId)
+                .map(User::getUserType)  // Adjust based on your user entity
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 }

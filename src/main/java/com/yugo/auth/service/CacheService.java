@@ -9,24 +9,19 @@ import java.util.Optional;
 
 @Service
 public class CacheService {
-    private final RedisTemplate<String, Object> redisTemplate;
 
-    public CacheService(RedisTemplate<String, Object> redisTemplate) {
+    private final RedisTemplate<String, UserValidationResponse> redisTemplate;
+
+    public CacheService(RedisTemplate<String, UserValidationResponse> redisTemplate) {
         this.redisTemplate = redisTemplate;
     }
 
     @Cacheable(value = "tokenCache", key = "#token")
     public Optional<UserValidationResponse> get(String token) {
-        return Optional.ofNullable(
-                (UserValidationResponse) redisTemplate.opsForValue().get("auth:" + token)
-        );
+        return Optional.ofNullable(redisTemplate.opsForValue().get("auth:" + token));
     }
 
     public void put(String token, UserValidationResponse response, Duration ttl) {
-        redisTemplate.opsForValue().set(
-                "auth:" + token,
-                response,
-                ttl
-        );
+        redisTemplate.opsForValue().set("auth:" + token, response, ttl);
     }
 }

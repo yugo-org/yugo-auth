@@ -125,9 +125,16 @@ public class AuthController {
         Claims claims = jwtTokenProvider.parseToken(token.replace("Bearer ", ""));
 
         // 3. Check roles
-        if (requiredRoles != null && !requiredRoles.contains(Role.valueOf(claims.get("role", String.class)))) {
-            throw new ForbiddenException("",ErrorCodes.ACCESS_DENIED);
+
+
+        if (requiredRoles != null && !requiredRoles.isEmpty()) {
+            String roleClaim = claims.get("role", String.class);
+            if (roleClaim == null || !requiredRoles.contains(Role.valueOf(roleClaim))) {
+                throw new ForbiddenException("Access denied", ErrorCodes.ACCESS_DENIED);
+            }
         }
+
+
 
         // 4. Build response
         UserValidationResponse response = UserValidationResponse.builder()

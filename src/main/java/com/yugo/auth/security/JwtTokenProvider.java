@@ -1,5 +1,6 @@
 package com.yugo.auth.security;
 
+import com.yugo.auth.entity.enums.Role;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +13,7 @@ import org.springframework.util.StringUtils;
 import javax.crypto.SecretKey;
 import java.util.Base64;
 import java.util.Date;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @Component
@@ -33,65 +35,49 @@ public class JwtTokenProvider {
         this.redisTemplate = redisTemplate;
     }
 
-    // Generate access token using phone as username
+    // Generate access token with UUID as subject and phone as custom claim
+    public String generateToken(UUID userId, String phone, Role role) {
+        Date currentDate = new Date();
+        Date expireDate = new Date(currentDate.getTime() + jwtExpirationMs);
+
+        return Jwts.builder()
+                .subject(userId.toString())
+                .claim("phone", phone)
+                .claim("role", role.toString())
+                .issuedAt(currentDate)
+                .expiration(expireDate)
+                .signWith(getSigningKey(), SignatureAlgorithm.HS512)
+                .compact();
+    }
+
+    // Generate access token from Authentication (assuming principal contains userId and phone)
     public String generateToken(Authentication authentication) {
-        String phone = authentication.getName();
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+        return generateToken(userPrincipal.getId(), userPrincipal.getPhone(), userPrincipal.getRole());
+    }
+
+    // Generate refresh token with UUID as subject and phone as custom claim
+    public String generateRefreshToken(UUID userId, String phone, Role role) {
         Date currentDate = new Date();
-        Date expireDate = new Date(currentDate.getTime() + jwtExpirationMs);
+        Date expireDate = new Date(currentDate.getTime() + refreshExpirationMs);
 
         return Jwts.builder()
-                .subject(phone)
+                .subject(userId.toString())
+                .claim("phone", phone)
+                .claim("role", role.toString())
                 .issuedAt(currentDate)
                 .expiration(expireDate)
                 .signWith(getSigningKey(), SignatureAlgorithm.HS512)
                 .compact();
     }
 
-    // Generate access token using phone
-    public String generateToken(String phone) {
-        Date currentDate = new Date();
-        Date expireDate = new Date(currentDate.getTime() + jwtExpirationMs);
-
-        return Jwts.builder()
-                .subject(phone)
-                .issuedAt(currentDate)
-                .expiration(expireDate)
-                .signWith(getSigningKey(), SignatureAlgorithm.HS512)
-                .compact();
-    }
-
-    // Generate refresh token using phone as username
+    // Generate refresh token from Authentication
     public String generateRefreshToken(Authentication authentication) {
-        String phone = authentication.getName();
-        Date currentDate = new Date();
-        Date expireDate = new Date(currentDate.getTime() + refreshExpirationMs);
-
-        String token = Jwts.builder()
-                .subject(phone)
-                .issuedAt(currentDate)
-                .expiration(expireDate)
-                .signWith(getSigningKey(), SignatureAlgorithm.HS512)
-                .compact();
-        System.out.println(token);
-        return token;
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+        return generateRefreshToken(userPrincipal.getId(), userPrincipal.getPhone(), userPrincipal.getRole());
     }
 
-    // Generate refresh token using phone
-    public String generateRefreshToken(String phone) {
-        Date currentDate = new Date();
-        Date expireDate = new Date(currentDate.getTime() + refreshExpirationMs);
-
-         String token = Jwts.builder()
-                .subject(phone)
-                .issuedAt(currentDate)
-                .expiration(expireDate)
-                .signWith(getSigningKey(), SignatureAlgorithm.HS512)
-                .compact();
-         System.out.println(token);
-         return token;
-    }
-
-    // Validate access token
+    // Validate token
     public boolean validateToken(String token) {
         try {
             parseToken(token);
@@ -101,32 +87,15 @@ public class JwtTokenProvider {
         }
     }
 
-    // Validate refresh token
-    public boolean validateRefreshToken(String token) {
-        try {
-            Jwts.parser()
-                    .verifyWith(getSigningKey())
-                    .build()
-                    .parseSignedClaims(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
-        }
+    // Get user UUID from JWT
+    public UUID getUserIdFromJWT(String token) {
+        String subject = parseToken(token).getSubject();
+        return UUID.fromString(subject);
     }
 
-    // Get phone from access token
+    // Get phone from JWT claims
     public String getPhoneFromJWT(String token) {
-        return parseToken(token).getSubject();
-    }
-
-    // Get phone from refresh token
-    public String getPhoneFromRefreshToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-        return claims.getSubject();
+        return parseToken(token).get("phone", String.class);
     }
 
     // Parse token and handle exceptions
@@ -179,11 +148,7 @@ public class JwtTokenProvider {
         if (jwtSecret == null || jwtSecret.isEmpty()) {
             throw new IllegalArgumentException("JWT secret is not set or empty");
         }
-//        System.out.println("jwt : " + jwtSecret);
-
         String filteredSecret = jwtSecret.trim();
-//        System.out.println("filtered : " + filteredSecret);
-
         byte[] keyBytes = Base64.getDecoder().decode(filteredSecret);
         return Keys.hmacShaKeyFor(keyBytes);
     }
