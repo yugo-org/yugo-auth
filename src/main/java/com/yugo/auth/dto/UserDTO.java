@@ -1,8 +1,8 @@
 package com.yugo.auth.dto;
 
 
+import com.yugo.common.enums.UserType;
 import lombok.Data;
-import com.yugo.auth.entity.enums.UserType;
 import com.yugo.auth.entity.enums.Role;
 
 @Data

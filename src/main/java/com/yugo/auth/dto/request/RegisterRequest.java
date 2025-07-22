@@ -1,6 +1,7 @@
 package com.yugo.auth.dto.request;
 
 
+import com.yugo.common.enums.UserType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
@@ -9,7 +10,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import com.yugo.auth.entity.enums.OtpType;
 import com.yugo.auth.entity.enums.Role;
-import com.yugo.auth.entity.enums.UserType;
 
 @Getter
 @Setter

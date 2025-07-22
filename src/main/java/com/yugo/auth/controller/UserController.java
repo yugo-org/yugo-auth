@@ -1,7 +1,7 @@
 package com.yugo.auth.controller;
 
-import com.yugo.auth.entity.enums.UserType;
 import com.yugo.auth.service.AuthService;
+import com.yugo.common.enums.UserType;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

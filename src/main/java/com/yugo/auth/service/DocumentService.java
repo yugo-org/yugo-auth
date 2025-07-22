@@ -1,5 +1,6 @@
 package com.yugo.auth.service;
 
+import com.yugo.common.enums.UserType;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,7 +11,6 @@ import com.yugo.auth.dto.response.DocumentVerificationResponse;
 import com.yugo.auth.entity.User;
 import com.yugo.auth.entity.UserDocuments;
 import com.yugo.auth.entity.enums.DocumentVerificationStatus;
-import com.yugo.auth.entity.enums.UserType;
 import com.yugo.auth.entity.enums.UserVerificationStatus;
 import com.yugo.auth.entity.enums.VerificationPurpose;
 import com.yugo.auth.exception.InvalidInputException;
