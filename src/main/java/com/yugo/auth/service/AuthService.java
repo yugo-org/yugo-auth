@@ -260,12 +260,18 @@ public class AuthService {
             throw new RequestFailedException("Logout failed: " + e.getMessage());
         }
     }
+
     @Transactional
-    public void activateUser(UUID userId) {
-        userRepository.findById(userId).ifPresent(user -> {
-            user.setActive(true);
-            userRepository.save(user);
-        });
+    public void changeUserActivateStatus(UUID userId, boolean active) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (active == (user.isActive())) {
+            throw new InvalidInputException("User is already " + (active ? "active" : "inactive"));
+        }
+        user.setActive(active);
+
+        userRepository.save(user);
     }
 
     private void storeRefreshToken(String userId, String refreshToken, String family) {

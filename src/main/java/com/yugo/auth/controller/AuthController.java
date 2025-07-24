@@ -90,12 +90,12 @@ public class AuthController {
 //    }
 
 
-    @GetMapping("/status")
+    @GetMapping
     public String getAuthStatus() {
         return "Authentication service is running";
     }
 
-    @PostMapping("/token/refresh")
+    @PostMapping("/refresh-token")
     public ResponseEntity<AuthResponse> refreshAccessToken(
             HttpServletRequest request,
             HttpServletResponse response) {
