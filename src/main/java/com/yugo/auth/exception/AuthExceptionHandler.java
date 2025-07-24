@@ -31,7 +31,7 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
         }
         else if (ex instanceof UnverifiedUserException) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
         }
         else if (ex instanceof DuplicateResourceException) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
