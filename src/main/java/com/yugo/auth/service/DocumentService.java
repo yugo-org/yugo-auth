@@ -64,7 +64,9 @@ public class DocumentService {
 
     @Transactional
     public DocumentVerificationResponse verifyDocument(DocumentVerificationRequest request) {
-            UserDocuments doc = (UserDocuments) documentRepository.findByUser(request.getUser());
+            User user = userRepository.findById(request.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            UserDocuments doc = (UserDocuments) documentRepository.findByUser(user);
             if(doc == null) {
                 throw new ResourceNotFoundException("Documents not found");
             }
@@ -84,7 +86,7 @@ public class DocumentService {
         documentRepository.save(doc);
 
         // Update user's status or type if needed
-        User user = doc.getUser();
+
 
         if (request.getApproved()) {
             switch (doc.getDocumentType()) {

@@ -13,7 +13,7 @@ public class DocumentVerificationRequest {
     private UUID documentId;
 
     @NotNull
-    private User user;
+    private UUID userId;
 
     @NotNull
     private Boolean approved;
