@@ -2,6 +2,7 @@ package com.yugo.auth.controller;
 
 import com.yugo.auth.service.AuthService;
 import com.yugo.auth.service.UserService;
+import com.yugo.common.enums.Role;
 import com.yugo.common.enums.UserType;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +59,13 @@ public class UserController {
     public ResponseEntity<DocumentVerificationResponse> verifyDocument(@Valid @RequestBody DocumentVerificationRequest request) {
         DocumentVerificationResponse response = verificationService.verifyDocument(request);
         return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{userId}/role")
+    public ResponseEntity<Void> changeUserRole(@PathVariable UUID userId, @RequestParam Role role) {
+        userService.changeUserRole(userId, role.toString().toUpperCase());
+        return ResponseEntity.ok().build();
     }
 
     @PreAuthorize("hasRole('ADMIN')")

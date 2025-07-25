@@ -1,6 +1,8 @@
 package com.yugo.auth.service;
 
 import com.yugo.common.enums.UserType;
+import feign.Response;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import com.yugo.auth.dto.request.AuthRequest;
 import com.yugo.auth.dto.request.RegisterRequest;
@@ -378,4 +380,6 @@ public class AuthService {
                 .map(User::getUserType)  // Adjust based on your user entity
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
+
+
 }
