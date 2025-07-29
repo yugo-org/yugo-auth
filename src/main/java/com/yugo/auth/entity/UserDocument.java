@@ -1,22 +1,17 @@
 package com.yugo.auth.entity;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import com.yugo.auth.entity.enums.DocumentVerificationStatus;
+
+
+import com.yugo.auth.entity.enums.DocumentStatus;
 import com.yugo.auth.entity.enums.DocumentType;
 import com.yugo.auth.entity.enums.VerificationPurpose;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-
-
-import lombok.*;
 
 @Entity
 @Table(name = "user_documents")
@@ -25,7 +20,7 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserDocuments {
+public class UserDocument {
 
     @Id
     @GeneratedValue
@@ -53,7 +48,7 @@ public class UserDocuments {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private DocumentVerificationStatus status;
+    private DocumentStatus status;
 
     @Column(name = "rejection_reason")
     private String rejectionReason;

@@ -60,7 +60,7 @@ public class User {
     private LocalDateTime verificationLockUntil;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
-    private Set<UserDocuments> documents = new HashSet<>();
+    private Set<UserDocument> documents = new HashSet<>();
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
