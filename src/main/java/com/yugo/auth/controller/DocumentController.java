@@ -8,28 +8,47 @@ import com.yugo.auth.service.DocumentService;
 import com.yugo.auth.entity.enums.DocumentType;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.UUID;
+
 
 @RestController
 @RequestMapping("/api/documents")
 @RequiredArgsConstructor
 public class DocumentController {
-
+    private static final Logger log = LoggerFactory.getLogger(DocumentController.class);
     private final DocumentService documentService;
 
     @PostMapping("/upload")
     public ResponseEntity<DocumentUploadResponse> uploadDocument(
-            @RequestParam("userId") String userId,
+            @RequestParam("userId") UUID userId,
             @RequestParam("documentType") DocumentType documentType,
             @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "description", required = false) String description
-    ) {
-        DocumentUploadRequest request = new DocumentUploadRequest();
-        request.setUserId(userId);
-        request.setDocumentType(documentType);
-        request.setFile(file);
-        request.setDescription(description);
+            @RequestParam(value = "purpose") String purpose,
+            @RequestParam(value = "description", required = false) String description) {
 
-        DocumentUploadResponse response = documentService.uploadDocument(request);
-        return ResponseEntity.ok(response);
+        log.info("Received upload request:");
+        log.info("- User ID: {}", userId);
+        log.info("- Document Type: {}", documentType);
+        log.info("- File: {} ({} bytes, {})",
+            file.getOriginalFilename(),
+            file.getSize(),
+            file.getContentType());
+        log.info("- Purpose: {}", purpose);
+        if (description != null) {
+            log.info("- Description: {}", description);
+        }
+
+        DocumentUploadRequest request = DocumentUploadRequest.builder()
+                .userId(userId)
+                .documentType(documentType)
+                .file(file)
+                .verificationPurpose(purpose)
+                .description(description)
+                .build();
+
+        return ResponseEntity.ok(documentService.uploadDocument(request));
     }
 }

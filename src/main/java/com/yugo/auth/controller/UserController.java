@@ -54,12 +54,12 @@ public class UserController {
     }
 
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/document/verify")
-    public ResponseEntity<DocumentVerificationResponse> verifyDocument(@Valid @RequestBody DocumentVerificationRequest request) {
-        DocumentVerificationResponse response = verificationService.verifyDocument(request);
-        return ResponseEntity.ok(response);
-    }
+//    @PreAuthorize("hasRole('ADMIN')")
+//    @PostMapping("/document/verify")
+//    public ResponseEntity<DocumentVerificationResponse> verifyDocument(@Valid @RequestBody DocumentVerificationRequest request) {
+//        DocumentVerificationResponse response = verificationService.verifyDocument(request);
+//        return ResponseEntity.ok(response);
+//    }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{userId}/role")

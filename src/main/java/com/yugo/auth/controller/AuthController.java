@@ -38,6 +38,11 @@ public class AuthController {
 
     private final JwtTokenProvider tokenProvider;
 
+    @GetMapping("/ping")
+    public ResponseEntity<String> ping() {
+        return ResponseEntity.ok("Pong! Auth service is running");
+    }
+
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> authenticateUser(
             @Valid @RequestBody AuthRequest authRequest,
