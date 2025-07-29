@@ -15,44 +15,51 @@ import com.yugo.auth.entity.enums.VerificationPurpose;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+
+import lombok.*;
+
 @Entity
 @Table(name = "user_documents")
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserDocuments {
+
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
-    @Column(name = "doc_id", unique = true, nullable = false)
-    private UUID id;
+    @GeneratedValue
+    @Column(name = "doc_id")
+    private UUID docId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "doc_type", nullable = false, length = 20)
-    private DocumentType documentType = DocumentType.OTHER;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "verification_request_id")
+    private VerificationRequest verificationRequest;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "verification_purpose", length = 30)
-    private VerificationPurpose verificationPurpose = VerificationPurpose.IDENTITY_VERIFICATION;
+    @Column(name = "doc_type", nullable = false)
+    private DocumentType docType;
 
-    @Column(name = "s3_path", nullable = false, columnDefinition = "TEXT")
-    @NotNull
-    private String documentUrl;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_purpose")
+    private VerificationPurpose verificationPurpose;
 
-    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    @Column(name = "s3_path", nullable = false)
+    private String s3Path;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private DocumentVerificationStatus status;
+
+    @Column(name = "rejection_reason")
     private String rejectionReason;
 
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", length = 20, nullable = false)
-    private DocumentVerificationStatus status = DocumentVerificationStatus.PENDING;
-
-    @Column(name = "verified_at")
-    private LocalDateTime verifiedAt; // When admin verified the document
+    @Column(name = "document_number")
+    private String documentNumber;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
@@ -62,9 +69,12 @@ public class UserDocuments {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @Column(name = "reviewed_at")
-    private LocalDateTime reviewedAt;
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
 
     @Column(name = "reviewed_by")
-    private UUID reviewedBy; // Admin user_id
+    private UUID reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
 }
