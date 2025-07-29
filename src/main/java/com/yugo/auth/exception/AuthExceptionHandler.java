@@ -4,6 +4,7 @@ import com.yugo.common.exception.ApiError;
 import com.yugo.common.exception.GlobalExceptionHandler;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -39,6 +40,10 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
         else if (ex instanceof ResourceNotFoundException) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
         }
+        else if (ex instanceof BadCredentialsException) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+        }
+        // Handle any other specific exceptions as needed
 
         // Fallback to parent handler
         return super.handleCommonExceptions(ex);
