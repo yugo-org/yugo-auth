@@ -20,6 +20,4 @@ public class UserResponse {
     private String userType;
     private UserVerificationStatus userVerificationStatus;
     private boolean isActive;
-
-
 }
