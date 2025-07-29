@@ -9,5 +9,4 @@ public enum DocumentType {
     DRIVER_LICENSE,
     SENIOR_CITIZEN_ID,
     OTHER
-
 }
