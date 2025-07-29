@@ -196,6 +196,7 @@ public class AuthService {
                 .fullName(registerRequest.getFullName())
                 .role(Role.PASSENGER)
                 .userType(registerRequest.getUserType() != null ? registerRequest.getUserType() : UserType.REGULAR)
+                .active(true)
                 .verificationStatus(UserVerificationStatus.PHONE_VERIFIED)
                 .build();
 

@@ -44,15 +44,20 @@ public class CloudflareService {
                     .endpointOverride(URI.create(endpoint))
                     .build();
 
+            String contentType = file.getContentType();
+            if (contentType == null || contentType.equals("application/octet-stream")) {
+                contentType = "image/jpeg"; // or determine from filename
+            }
+
             s3.putObject(PutObjectRequest.builder()
                             .bucket(bucketName)
                             .key(key)
-                            .contentType(file.getContentType())
+                            .contentType(contentType)
                             .build(),
                     software.amazon.awssdk.core.sync.RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
 
             // Construct the public URL (adjust as per your R2/public access setup)
-            return endpoint + "/" + bucketName + "/" + key;
+            return endpoint.replaceAll("/$", "") + "/" + bucketName + "/" + key;
         } catch (IOException e) {
             throw new RuntimeException("Failed to upload file to Cloudflare", e);
         }
