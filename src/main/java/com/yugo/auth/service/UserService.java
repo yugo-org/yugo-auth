@@ -1,5 +1,6 @@
 package com.yugo.auth.service;
 
+import com.yugo.auth.dto.response.UserResponse;
 import com.yugo.auth.entity.User;
 import com.yugo.auth.entity.enums.Role;
 import com.yugo.auth.exception.InvalidInputException;
@@ -20,16 +21,46 @@ public class UserService {
     private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public List<User> getAllUsers() {
+    public List<UserResponse> getAllUsers() {
         log.info("Fetching all users from the database");
-        return userRepository.findAll();
+        List<User> users = userRepository.findAll();
+        if (users.isEmpty()) {
+            log.warn("No users found in the database");
+            return List.of(); // Return an empty list if no users are found
+        } else {
+            log.info("Found {} users in the database", users.size());
+            return users.stream()
+                    .map(user -> UserResponse.builder()
+                            .id(user.getId())
+                            .fullName(user.getFullName())
+                            .phone(user.getPhone())
+                            .role(user.getRole().toString())
+                            .userType(user.getUserType().toString())
+                            .userVerificationStatus(user.getVerificationStatus())
+                            .isActive(user.isActive())
+                            .build())
+                    .toList();
+        }
+
+
     }
 
     @Transactional(readOnly = true)
-    public User getUserById(UUID userId) {
+    public UserResponse getUserById(UUID userId) {
         log.info("Fetching user with ID: {}", userId);
-        return userRepository.findById(userId)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId));
+        log.info("User found: {}", user.getFullName());
+        return UserResponse.builder()
+                .id(user.getId())
+                .fullName(user.getFullName())
+                .phone(user.getPhone())
+                .role(user.getRole().toString())
+                .userType(user.getUserType().toString())
+                .userVerificationStatus(user.getVerificationStatus())
+                .isActive(user.isActive())
+                .build();
+
     }
 
     public void changeUserRole(UUID userId, String role) {
@@ -49,5 +80,15 @@ public class UserService {
     }
 
 
+    public void deleteUser(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId));
 
+        if (user.isActive()) {
+            throw new InvalidInputException("Cannot delete an active user. Please deactivate the user first.");
+        }
+
+        userRepository.delete(user);
+        log.info("User with ID: {} has been deleted successfully", userId);
+    }
 }

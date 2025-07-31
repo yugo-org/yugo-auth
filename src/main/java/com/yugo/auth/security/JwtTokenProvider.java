@@ -175,4 +175,13 @@ public class JwtTokenProvider {
         Claims claims = parseToken(token);
         return claims.getExpiration().getTime() - System.currentTimeMillis();
     }
+
+    public String getUserIdFromToken(String bearer) {
+        if (bearer == null || !bearer.startsWith("Bearer ")) {
+            throw new IllegalArgumentException("Invalid token format");
+        }
+        String token = bearer.substring(7);
+        Claims claims = parseToken(token);
+        return claims.getSubject();
+    }
 }

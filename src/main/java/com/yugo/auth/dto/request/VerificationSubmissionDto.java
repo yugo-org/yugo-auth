@@ -19,7 +19,7 @@ public class VerificationSubmissionDto {
     private UUID userId;
     @NotNull
     private VerificationRequestType requestType;
-    @NotNull
+//    @NotNull
     @Size(min = 1, message = "At least one document required")
     private List<UUID> documentIds;
 

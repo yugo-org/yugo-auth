@@ -383,4 +383,10 @@ public class AuthService {
     }
 
 
+    public UserResponse getUserById(UUID uuid) {
+        User user = userRepository.findById(uuid)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        return mapToUserDto(user);
+    }
 }

@@ -43,6 +43,22 @@ public class AuthController {
         return ResponseEntity.ok("Pong! Auth service is running");
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> getCurrentUser(
+            @RequestHeader("Authorization") String authHeader) {
+        // Extract user ID from JWT token - don't remove "Bearer " here since getUserIdFromToken expects it
+        String userId = jwtTokenProvider.getUserIdFromToken(authHeader);
+        if (userId == null) {
+            throw new AuthenticationCredentialsNotFoundException("Invalid token");
+        }
+
+        // Fetch user details
+        UserResponse userResponse = authService.getUserById(UUID.fromString(userId));
+        return ResponseEntity.ok(userResponse);
+    }
+
+
+
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> authenticateUser(
             @Valid @RequestBody AuthRequest authRequest,
@@ -122,6 +138,8 @@ public class AuthController {
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> validateFreshToken(token, requiredRoles));
     }
+
+
 
     private ResponseEntity<UserValidationResponse> validateFreshToken(
             String token, List<Role> requiredRoles) {

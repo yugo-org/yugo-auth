@@ -1,5 +1,6 @@
 package com.yugo.auth.controller;
 
+import com.yugo.auth.dto.response.UserResponse;
 import com.yugo.auth.service.AuthService;
 import com.yugo.auth.service.UserService;
 import com.yugo.common.enums.Role;
@@ -13,6 +14,7 @@ import com.yugo.auth.dto.request.DocumentVerificationRequest;
 import com.yugo.auth.dto.response.DocumentVerificationResponse;
 import com.yugo.auth.service.DocumentService;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -44,13 +46,22 @@ public class UserController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
-    public ResponseEntity<?> getAllUsers() {
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
     @GetMapping("/{userId}")
-    public ResponseEntity<?> getUserById(@PathVariable UUID userId) {
+    public ResponseEntity<UserResponse> getUserById(@PathVariable UUID userId) {
+
         return ResponseEntity.ok(userService.getUserById(userId));
+    }
+
+
+    @DeleteMapping("/{userId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deleteUser(@PathVariable UUID userId) {
+        userService.deleteUser(userId);
+        return ResponseEntity.noContent().build();
     }
 
 

@@ -40,17 +40,17 @@ public class VerificationService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         // Validate if documents exist and belong to the user
-        List<UserDocument> documents = documentRepository.findAllById(request.getDocumentIds());
-        if (documents.isEmpty()) {
-            throw new InvalidInputException("No valid documents provided");
-        }
-
-        // Ensure documents belong to the user
-        documents.forEach(doc -> {
-            if (!doc.getUser().getId().equals(user.getId())) {
-                throw new InvalidInputException("Document does not belong to user");
-            }
-        });
+//        List<UserDocument> documents = documentRepository.findAllById(request.getDocumentIds());
+//        if (documents.isEmpty()) {
+//            throw new InvalidInputException("No valid documents provided");
+//        }
+//
+//        // Ensure documents belong to the user
+//        documents.forEach(doc -> {
+//            if (!doc.getUser().getId().equals(user.getId())) {
+//                throw new InvalidInputException("Document does not belong to user");
+//            }
+//        });
 
         // Create verification request
         VerificationRequest verificationRequest = VerificationRequest.builder()
@@ -61,12 +61,12 @@ public class VerificationService {
 
         VerificationRequest savedRequest = requestRepository.save(verificationRequest);
 
-        // Link documents to the verification request
-        documents.forEach(doc -> {
-            doc.setVerificationRequest(savedRequest);
-            doc.setStatus(DocumentStatus.PENDING_VERIFICATION);
-        });
-        documentRepository.saveAll(documents);
+//        // Link documents to the verification request
+//        documents.forEach(doc -> {
+//            doc.setVerificationRequest(savedRequest);
+//            doc.setStatus(DocumentStatus.PENDING_VERIFICATION);
+//        });
+//        documentRepository.saveAll(documents);
 
         return VerificationRequestResponse.builder()
                 .requestId(savedRequest.getRequestId())
