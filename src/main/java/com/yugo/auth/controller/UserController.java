@@ -1,17 +1,14 @@
 package com.yugo.auth.controller;
 
-import com.yugo.auth.dto.response.UserResponse;
 import com.yugo.auth.service.AuthService;
 import com.yugo.auth.service.UserService;
+import com.yugo.common.dto.auth.UserResponse;
 import com.yugo.common.enums.Role;
 import com.yugo.common.enums.UserType;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import com.yugo.auth.dto.request.DocumentVerificationRequest;
-import com.yugo.auth.dto.response.DocumentVerificationResponse;
 import com.yugo.auth.service.DocumentService;
 
 import java.util.List;
@@ -62,6 +59,11 @@ public class UserController {
     public ResponseEntity<Void> deleteUser(@PathVariable UUID userId) {
         userService.deleteUser(userId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/ids")
+    public List<UserResponse> getUserDetails(@RequestParam("userIds") List<UUID> userIds) {
+        return userService.getUserDetails(userIds);
     }
 
 

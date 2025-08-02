@@ -11,10 +11,12 @@ import com.yugo.auth.exception.ResourceNotFoundException;
 import com.yugo.auth.repository.UserDocumentRepository;
 import com.yugo.auth.repository.UserRepository;
 import com.yugo.auth.repository.VerificationRequestRepository;
+import com.yugo.common.dto.auth.DocumentDto;
 import com.yugo.common.dto.auth.verification.VerificationRequestDto;
 import com.yugo.common.dto.auth.verification.VerificationReviewDto;
 import com.yugo.common.dto.auth.verification.VerificationReviewResponse;
 import com.yugo.common.enums.UserType;
+import com.yugo.common.enums.UserVerificationStatus;
 import com.yugo.common.enums.verification.VerificationRequestStatus;
 import com.yugo.common.enums.verification.VerificationRequestType;
 import lombok.RequiredArgsConstructor;
@@ -39,18 +41,18 @@ public class VerificationService {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Validate if documents exist and belong to the user
-//        List<UserDocument> documents = documentRepository.findAllById(request.getDocumentIds());
-//        if (documents.isEmpty()) {
-//            throw new InvalidInputException("No valid documents provided");
-//        }
-//
-//        // Ensure documents belong to the user
-//        documents.forEach(doc -> {
-//            if (!doc.getUser().getId().equals(user.getId())) {
-//                throw new InvalidInputException("Document does not belong to user");
-//            }
-//        });
+//         Validate if documents exist and belong to the user
+        List<UserDocument> documents = documentRepository.findAllById(request.getDocumentIds());
+        if (documents.isEmpty()) {
+            throw new InvalidInputException("No valid documents provided");
+        }
+
+        // Ensure documents belong to the user
+        documents.forEach(doc -> {
+            if (!doc.getUser().getId().equals(user.getId())) {
+                throw new InvalidInputException("Document does not belong to user");
+            }
+        });
 
         // Create verification request
         VerificationRequest verificationRequest = VerificationRequest.builder()
@@ -61,16 +63,17 @@ public class VerificationService {
 
         VerificationRequest savedRequest = requestRepository.save(verificationRequest);
 
-//        // Link documents to the verification request
-//        documents.forEach(doc -> {
-//            doc.setVerificationRequest(savedRequest);
-//            doc.setStatus(DocumentStatus.PENDING_VERIFICATION);
-//        });
-//        documentRepository.saveAll(documents);
+        // Link documents to the verification request
+        documents.forEach(doc -> {
+            doc.setVerificationRequest(savedRequest);
+            doc.setStatus(DocumentStatus.PENDING_VERIFICATION);
+        });
+        documentRepository.saveAll(documents);
 
         return VerificationRequestResponse.builder()
                 .requestId(savedRequest.getRequestId())
                 .status(savedRequest.getStatus())
+                .type(savedRequest.getRequestType())
                 .message("Verification request submitted")
                 .build();
     }
@@ -151,14 +154,36 @@ public class VerificationService {
     }
 
     public List<VerificationRequestDto> getAllVerificationRequests() {
+        final String publicR2Domain = "https://pub-377bdd0bc409455083006a5c41841f12.r2.dev/";
+
         List<VerificationRequest> requests = requestRepository.findAll();
         return requests.stream()
                 .map(request -> VerificationRequestDto.builder()
                         .requestId(request.getRequestId())
                         .status(request.getStatus())
                         .requestType(request.getRequestType())
+                        .documents(request.getDocuments().stream()
+                                .map(doc -> {
+                                    String s3Path = doc.getS3Path();
+                                    String publicUrl = generatePublicUrl(s3Path, publicR2Domain);
+                                    return DocumentDto.builder()
+                                            .docId(doc.getDocId())
+                                            .docType(doc.getDocType())
+                                            .s3Path(publicUrl)
+                                            .build();
+                                })
+                                .toList())
                         .createdAt(request.getCreatedAt())
                         .build())
                 .toList();
     }
+
+    private String generatePublicUrl(String s3Path, String publicBaseUrl) {
+        // s3Path: https://<bucket>.r2.cloudflarestorage.com/yugo-files/<key>
+        int index = s3Path.indexOf("/yugo-files/");
+        if (index == -1) return s3Path; // fallback
+        String key = s3Path.substring(index + "/yugo-files/".length());
+        return publicBaseUrl + key;
+    }
+
 }

@@ -1,11 +1,11 @@
 package com.yugo.auth.service;
 
-import com.yugo.auth.dto.response.UserResponse;
 import com.yugo.auth.entity.User;
 import com.yugo.auth.entity.enums.Role;
 import com.yugo.auth.exception.InvalidInputException;
 import com.yugo.auth.exception.ResourceNotFoundException;
 import com.yugo.auth.repository.UserRepository;
+import com.yugo.common.dto.auth.UserResponse;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -90,5 +90,29 @@ public class UserService {
 
         userRepository.delete(user);
         log.info("User with ID: {} has been deleted successfully", userId);
+    }
+
+    public List<UserResponse> getUserDetails(List<UUID> userIds) {
+
+        if (userIds == null || userIds.isEmpty()) {
+            throw new InvalidInputException("User IDs cannot be null or empty");
+        }
+
+        List<User> users = userRepository.findAllById(userIds);
+        if (users.isEmpty()) {
+            throw new ResourceNotFoundException("No users found for the provided IDs");
+        }
+
+        return users.stream()
+                .map(user -> UserResponse.builder()
+                        .id(user.getId())
+                        .fullName(user.getFullName())
+                        .phone(user.getPhone())
+                        .role(user.getRole().toString())
+                        .userType(user.getUserType().toString())
+                        .userVerificationStatus(user.getVerificationStatus())
+                        .isActive(user.isActive())
+                        .build())
+                .toList();
     }
 }

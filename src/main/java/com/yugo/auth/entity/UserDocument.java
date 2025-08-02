@@ -3,8 +3,8 @@ package com.yugo.auth.entity;
 
 
 import com.yugo.auth.entity.enums.DocumentStatus;
-import com.yugo.auth.entity.enums.DocumentType;
 import com.yugo.auth.entity.enums.VerificationPurpose;
+import com.yugo.common.enums.DocumentType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;

@@ -1,15 +1,14 @@
 package com.yugo.auth.service;
 
+import com.yugo.common.dto.auth.UserResponse;
 import com.yugo.common.enums.UserType;
-import feign.Response;
-import org.springframework.http.ResponseEntity;
+import com.yugo.common.enums.UserVerificationStatus;
 import org.springframework.util.StringUtils;
 import com.yugo.auth.dto.request.AuthRequest;
 import com.yugo.auth.dto.request.RegisterRequest;
 import com.yugo.auth.dto.response.AuthResponse;
 import com.yugo.auth.entity.enums.OtpType;
 import com.yugo.auth.entity.enums.Role;
-import com.yugo.auth.entity.enums.UserVerificationStatus;
 import com.yugo.auth.exception.*;
 import com.yugo.auth.repository.*;
 import com.yugo.auth.security.*;
@@ -26,7 +25,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.yugo.auth.dto.response.UserResponse;
 import com.yugo.auth.entity.User;
 
 import java.util.Set;

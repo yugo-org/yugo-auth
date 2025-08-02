@@ -3,6 +3,7 @@ package com.yugo.auth.controller;
 import com.yugo.auth.entity.enums.Role;
 import com.yugo.auth.service.CacheService;
 import com.yugo.common.constants.ErrorCodes;
+import com.yugo.common.dto.auth.UserResponse;
 import com.yugo.common.dto.auth.UserValidationResponse;
 import com.yugo.common.exception.ForbiddenException;
 import io.jsonwebtoken.Claims;
@@ -12,7 +13,6 @@ import org.springframework.security.authentication.AuthenticationCredentialsNotF
 import com.yugo.auth.dto.request.AuthRequest;
 import com.yugo.auth.dto.request.RegisterRequest;
 import com.yugo.auth.dto.response.AuthResponse;
-import com.yugo.auth.dto.response.UserResponse;
 import com.yugo.auth.security.JwtTokenProvider;
 import com.yugo.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;

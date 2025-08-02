@@ -1,6 +1,7 @@
 package com.yugo.auth.dto.response;
 
 
+import com.yugo.common.dto.auth.UserResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

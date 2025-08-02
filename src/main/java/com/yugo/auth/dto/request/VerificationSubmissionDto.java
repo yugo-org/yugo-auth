@@ -1,4 +1,5 @@
 package com.yugo.auth.dto.request;
+import com.yugo.common.enums.UserVerificationStatus;
 import com.yugo.common.enums.verification.VerificationRequestType;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -17,6 +18,12 @@ import java.util.UUID;
 public class VerificationSubmissionDto {
     @NotNull
     private UUID userId;
+
+    private String fullName;
+    private String phone;
+
+    private UserVerificationStatus status;
+
     @NotNull
     private VerificationRequestType requestType;
 //    @NotNull

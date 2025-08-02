@@ -1,10 +1,10 @@
 package com.yugo.auth.dto.request;
 
+import com.yugo.common.enums.DocumentType;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
-import com.yugo.auth.entity.enums.DocumentType;
 
 import java.util.UUID;
 

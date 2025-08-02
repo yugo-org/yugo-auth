@@ -1,11 +1,11 @@
 package com.yugo.auth.controller;
+import com.yugo.common.enums.DocumentType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.yugo.auth.dto.request.DocumentUploadRequest;
 import com.yugo.auth.dto.response.DocumentUploadResponse;
 import com.yugo.auth.service.DocumentService;
-import com.yugo.auth.entity.enums.DocumentType;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.slf4j.Logger;
@@ -20,6 +20,11 @@ import java.util.UUID;
 public class DocumentController {
     private static final Logger log = LoggerFactory.getLogger(DocumentController.class);
     private final DocumentService documentService;
+
+    @GetMapping("/test")
+    public String testEndpoint() {
+        return "DocumentController is working!";
+    }
 
     @PostMapping("/upload")
     public ResponseEntity<DocumentUploadResponse> uploadDocument(

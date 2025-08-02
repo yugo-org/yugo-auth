@@ -1,12 +1,12 @@
 package com.yugo.auth.entity;
 
 import com.yugo.common.enums.UserType;
+import com.yugo.common.enums.UserVerificationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import com.yugo.auth.entity.enums.Role;
-import com.yugo.auth.entity.enums.UserVerificationStatus;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
