@@ -3,11 +3,11 @@ FROM eclipse-temurin:23-jdk-alpine
 
 WORKDIR /app
 
-COPY ./target/yugo-auth.jar ./app.jar
+COPY ./target/*.jar ./app.jar
 
 ENV JAVA_OPTS=""
 ENV SPRING_CONFIG_LOCATION=classpath:/application.properties
 
-EXPOSE 8080
+EXPOSE 8081
 
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
