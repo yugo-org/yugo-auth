@@ -1,4 +1,4 @@
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+-- Extensions are created by the centralized database bootstrap.
 
 -- ========================
 -- USERS
