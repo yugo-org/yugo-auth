@@ -11,8 +11,6 @@ import org.springframework.context.annotation.ComponentScan;
 })
 public class YugoAuthApplication {
     public static void main(String[] args) {
-        SpringApplication application = new SpringApplication(YugoAuthApplication.class);
-        application.addInitializers(new DotenvInitializer());
-        application.run(args);
+        SpringApplication.run(YugoAuthApplication.class, args);
     }
 }
