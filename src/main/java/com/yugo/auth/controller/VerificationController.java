@@ -6,6 +6,10 @@ import com.yugo.auth.service.VerificationService;
 import com.yugo.common.dto.auth.verification.VerificationRequestDto;
 import com.yugo.common.dto.auth.verification.VerificationReviewDto;
 import com.yugo.common.dto.auth.verification.VerificationReviewResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,18 +22,24 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/verification")
 @RequiredArgsConstructor
+@Tag(name = "Verification", description = "KYC document verification requests")
 public class VerificationController {
 
     private final VerificationService verificationService;
 
-    // User submits a verification request
+    @Operation(
+        summary = "Submit verification request",
+        description = "Passenger submits a KYC verification request with documents. Required for accessing certain features (e.g. student discount).",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponse(responseCode = "200", description = "Verification request submitted")
     @PostMapping("/request")
     public ResponseEntity<VerificationRequestResponse> submitVerificationRequest(
          @Valid @RequestBody VerificationSubmissionDto request) {
         return ResponseEntity.ok(verificationService.submitVerificationRequest(request));
     }
 
-    // Admin reviews verification request
+    @Operation(hidden = true)
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{requestId}/review")
     public ResponseEntity<VerificationReviewResponse> reviewVerificationRequest(
@@ -38,13 +48,14 @@ public class VerificationController {
         return ResponseEntity.ok(verificationService.reviewVerificationRequest(requestId, review));
     }
 
-    // Get user's verification requests
+    @Operation(hidden = true)
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<VerificationRequestDto>> getUserVerificationRequests(
             @PathVariable UUID userId) {
         return ResponseEntity.ok(verificationService.getUserVerificationRequests(userId));
     }
 
+    @Operation(hidden = true)
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/requests")
     public ResponseEntity<List<VerificationRequestDto>> getAllVerificationRequests() {
