@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/verification")
+@RequestMapping("/api/v1/verification")
 @RequiredArgsConstructor
 @Tag(name = "Verification", description = "KYC document verification requests")
 public class VerificationController {

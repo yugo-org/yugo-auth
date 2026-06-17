@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/documents")
+@RequestMapping("/api/v1/documents")
 @RequiredArgsConstructor
 @Tag(name = "Documents", description = "Upload identity documents for KYC verification")
 public class DocumentController {

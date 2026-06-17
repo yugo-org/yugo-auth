@@ -13,7 +13,7 @@ import com.yugo.auth.dto.response.OtpResponse;
 import com.yugo.auth.service.AuthService;
 
 @RestController
-@RequestMapping("/api/auth/otp")
+@RequestMapping("/api/v1/auth/otp")
 @RequiredArgsConstructor
 @Tag(name = "OTP", description = "One-time password for phone verification before registration or login")
 public class OtpController {
