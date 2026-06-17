@@ -39,7 +39,11 @@ public class VerificationController {
         return ResponseEntity.ok(verificationService.submitVerificationRequest(request));
     }
 
-    @Operation(hidden = true)
+    @Operation(
+        summary = "Review a verification request",
+        description = "Admin approves or rejects a KYC document submission. ADMIN only.",
+        security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+    )
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{requestId}/review")
     public ResponseEntity<VerificationReviewResponse> reviewVerificationRequest(
@@ -55,7 +59,11 @@ public class VerificationController {
         return ResponseEntity.ok(verificationService.getUserVerificationRequests(userId));
     }
 
-    @Operation(hidden = true)
+    @Operation(
+        summary = "List all verification requests",
+        description = "Returns all pending and reviewed KYC requests. ADMIN only.",
+        security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+    )
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/requests")
     public ResponseEntity<List<VerificationRequestDto>> getAllVerificationRequests() {

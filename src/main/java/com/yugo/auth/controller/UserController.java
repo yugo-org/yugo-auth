@@ -19,7 +19,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
-@Tag(name = "Users (Internal)", description = "Internal service-to-service user lookup endpoints")
+@Tag(name = "Users (Admin)", description = "User management. All write endpoints require ADMIN role.")
 public class UserController {
 
     private final DocumentService verificationService;
@@ -41,19 +41,37 @@ public class UserController {
     }
 
     @Operation(hidden = true)
+    @GetMapping("/ids")
+    public List<UserResponse> getUserDetails(@RequestParam("userIds") List<UUID> userIds) {
+        return userService.getUserDetails(userIds);
+    }
+
+    @Operation(
+        summary = "List all users",
+        description = "Returns all registered users. ADMIN only.",
+        security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+    )
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<List<UserResponse>> getAllUsers() {
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
-    @Operation(hidden = true)
+    @Operation(
+        summary = "Get user by ID",
+        description = "Returns a user's profile by their UUID. ADMIN only.",
+        security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+    )
     @GetMapping("/{userId}")
     public ResponseEntity<UserResponse> getUserById(@PathVariable UUID userId) {
         return ResponseEntity.ok(userService.getUserById(userId));
     }
 
-    @Operation(hidden = true)
+    @Operation(
+        summary = "Delete user",
+        description = "Permanently deletes a user account. ADMIN only.",
+        security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+    )
     @DeleteMapping("/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteUser(@PathVariable UUID userId) {
@@ -61,13 +79,11 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(hidden = true)
-    @GetMapping("/ids")
-    public List<UserResponse> getUserDetails(@RequestParam("userIds") List<UUID> userIds) {
-        return userService.getUserDetails(userIds);
-    }
-
-    @Operation(hidden = true)
+    @Operation(
+        summary = "Change user role",
+        description = "Assigns a new role (PASSENGER, OPERATOR, ADMIN) to a user. ADMIN only.",
+        security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+    )
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{userId}/role")
     public ResponseEntity<Void> changeUserRole(@PathVariable UUID userId, @RequestParam Role role) {
@@ -75,7 +91,11 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    @Operation(hidden = true)
+    @Operation(
+        summary = "Activate or deactivate user",
+        description = "Toggles a user's active status. Deactivated users cannot log in. ADMIN only.",
+        security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+    )
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{userId}/active")
     public ResponseEntity<Void> changeActiveStatus(@PathVariable UUID userId, @RequestParam boolean active) {
