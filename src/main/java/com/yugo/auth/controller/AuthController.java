@@ -199,6 +199,25 @@ public class AuthController {
         response.addCookie(cookie);
     }
 
+    @Operation(summary = "Request password reset OTP",
+               description = "Sends a PASSWORD_RESET OTP to the registered phone number.")
+    @PostMapping("/password/reset-request")
+    public ResponseEntity<String> requestPasswordReset(@RequestParam String phone) {
+        authService.requestPasswordReset(phone);
+        return ResponseEntity.ok("OTP sent to " + phone);
+    }
+
+    @Operation(summary = "Reset password",
+               description = "Verifies OTP then sets a new password. Requires OTP from /password/reset-request.")
+    @PostMapping("/password/reset")
+    public ResponseEntity<String> resetPassword(
+            @RequestParam String phone,
+            @RequestParam String otp,
+            @RequestParam String newPassword) {
+        authService.resetPassword(phone, otp, newPassword);
+        return ResponseEntity.ok("Password reset successful");
+    }
+
     private String extractRefreshToken(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {

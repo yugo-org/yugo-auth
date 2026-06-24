@@ -232,6 +232,27 @@ public class AuthService {
         return otpService.verifyOtp(recipient, code, otpType);
     }
 
+    public void requestPasswordReset(String phone) {
+        userRepository.findByPhone(phone)
+                .orElseThrow(() -> new ResourceNotFoundException("No account found with that phone number"));
+        otpService.sendOtp(phone, OtpType.PASSWORD_RESET);
+    }
+
+    @Transactional
+    public void resetPassword(String phone, String otpCode, String newPassword) {
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new InvalidInputException("Password must be at least 6 characters");
+        }
+        boolean valid = otpService.verifyOtp(phone, otpCode, OtpType.PASSWORD_RESET);
+        if (!valid) {
+            throw new InvalidTokenException("Invalid or expired OTP");
+        }
+        User user = userRepository.findByPhone(phone)
+                .orElseThrow(() -> new ResourceNotFoundException("No account found with that phone number"));
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+    }
+
     @Transactional
     public void logout(HttpServletRequest request) {
         try {
