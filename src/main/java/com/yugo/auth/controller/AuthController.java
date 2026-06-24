@@ -168,9 +168,11 @@ public class AuthController {
                 throw new ForbiddenException("Access denied", ErrorCodes.ACCESS_DENIED);
             }
         }
+        String orgIdStr = claims.get("org_id", String.class);
         UserValidationResponse resp = UserValidationResponse.builder()
                 .userId(UUID.fromString(claims.getSubject()))
                 .role(claims.get("role", String.class))
+                .orgId(orgIdStr != null ? UUID.fromString(orgIdStr) : null)
                 .isValid(true)
                 .build();
         cacheService.put(token, resp, Duration.ofMinutes(5));

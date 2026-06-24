@@ -54,6 +54,8 @@ public class SecurityConfig {
                                 "/api/users/*/validate"
                         ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs").permitAll()
+                        .requestMatchers("/api/v1/admin/**").authenticated()
+                        .requestMatchers("/api/v1/organizations/**").authenticated()
                         .anyRequest().authenticated()
                 );
 

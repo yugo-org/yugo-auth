@@ -10,6 +10,7 @@ import com.yugo.auth.dto.response.AuthResponse;
 import com.yugo.auth.entity.enums.OtpType;
 import com.yugo.auth.entity.enums.Role;
 import com.yugo.auth.exception.*;
+import com.yugo.auth.entity.OrgMember;
 import com.yugo.auth.repository.*;
 import com.yugo.auth.security.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,6 +48,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider tokenProvider;
     private final UserRepository userRepository;
+    private final OrgMemberRepository orgMemberRepository;
     private final PasswordEncoder passwordEncoder;
     private final StringRedisTemplate redisTemplate;
     private final OtpService otpService;
@@ -68,9 +70,13 @@ public class AuthService {
         // Get UserPrincipal from authentication
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
 
-        // Generate tokens with UUID and phone
-        String accessToken = tokenProvider.generateToken(userPrincipal.getId(), userPrincipal.getPhone(), userPrincipal.getRole());
-        String refreshToken = tokenProvider.generateRefreshToken(userPrincipal.getId(), userPrincipal.getPhone(), userPrincipal.getRole());
+        // Lookup active org membership — embeds org_id in JWT for org users
+        UUID orgId = orgMemberRepository.findByUserIdAndActiveTrue(userPrincipal.getId())
+                .map(OrgMember::getOrgId)
+                .orElse(null);
+
+        String accessToken = tokenProvider.generateToken(userPrincipal.getId(), userPrincipal.getPhone(), userPrincipal.getRole(), orgId);
+        String refreshToken = tokenProvider.generateRefreshToken(userPrincipal.getId(), userPrincipal.getPhone(), userPrincipal.getRole(), orgId);
 
         String family = UUID.randomUUID().toString();
         storeRefreshToken(userPrincipal.getId().toString(), refreshToken, family);
@@ -116,9 +122,15 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Generate new tokens
-        String newAccessToken = tokenProvider.generateToken(userId, phone, user.getRole());
-        String newRefreshToken = tokenProvider.generateRefreshToken(userId, phone, user.getRole());
+        // Carry org_id forward from the old refresh token claims
+        UUID orgId = null;
+        try {
+            String orgIdStr = tokenProvider.parseToken(refreshToken).get("org_id", String.class);
+            if (orgIdStr != null) orgId = UUID.fromString(orgIdStr);
+        } catch (Exception ignored) {}
+
+        String newAccessToken = tokenProvider.generateToken(userId, phone, user.getRole(), orgId);
+        String newRefreshToken = tokenProvider.generateRefreshToken(userId, phone, user.getRole(), orgId);
 
         updateRefreshToken(userId.toString(), refreshToken, newRefreshToken);
 

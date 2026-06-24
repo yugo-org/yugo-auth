@@ -35,19 +35,27 @@ public class JwtTokenProvider {
         this.redisTemplate = redisTemplate;
     }
 
-    // Generate access token with UUID as subject and phone as custom claim
-    public String generateToken(UUID userId, String phone, Role role) {
+    // Generate access token with UUID as subject, phone, role, and optional org_id claim
+    public String generateToken(UUID userId, String phone, Role role, UUID orgId) {
         Date currentDate = new Date();
         Date expireDate = new Date(currentDate.getTime() + jwtExpirationMs);
 
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(userId.toString())
                 .claim("phone", phone)
                 .claim("role", role.toString())
                 .issuedAt(currentDate)
-                .expiration(expireDate)
-                .signWith(getSigningKey(), SignatureAlgorithm.HS512)
-                .compact();
+                .expiration(expireDate);
+
+        if (orgId != null) {
+            builder.claim("org_id", orgId.toString());
+        }
+
+        return builder.signWith(getSigningKey(), SignatureAlgorithm.HS512).compact();
+    }
+
+    public String generateToken(UUID userId, String phone, Role role) {
+        return generateToken(userId, phone, role, null);
     }
 
     // Generate access token from Authentication (assuming principal contains userId and phone)
@@ -56,19 +64,27 @@ public class JwtTokenProvider {
         return generateToken(userPrincipal.getId(), userPrincipal.getPhone(), userPrincipal.getRole());
     }
 
-    // Generate refresh token with UUID as subject and phone as custom claim
-    public String generateRefreshToken(UUID userId, String phone, Role role) {
+    // Generate refresh token — also carries org_id so it can be re-embedded on refresh
+    public String generateRefreshToken(UUID userId, String phone, Role role, UUID orgId) {
         Date currentDate = new Date();
         Date expireDate = new Date(currentDate.getTime() + refreshExpirationMs);
 
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(userId.toString())
                 .claim("phone", phone)
                 .claim("role", role.toString())
                 .issuedAt(currentDate)
-                .expiration(expireDate)
-                .signWith(getSigningKey(), SignatureAlgorithm.HS512)
-                .compact();
+                .expiration(expireDate);
+
+        if (orgId != null) {
+            builder.claim("org_id", orgId.toString());
+        }
+
+        return builder.signWith(getSigningKey(), SignatureAlgorithm.HS512).compact();
+    }
+
+    public String generateRefreshToken(UUID userId, String phone, Role role) {
+        return generateRefreshToken(userId, phone, role, null);
     }
 
     // Generate refresh token from Authentication
