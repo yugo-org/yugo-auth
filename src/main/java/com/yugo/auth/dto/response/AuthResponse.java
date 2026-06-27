@@ -1,5 +1,6 @@
 package com.yugo.auth.dto.response;
 
+import com.yugo.common.dto.auth.UserResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,7 +12,9 @@ import lombok.NoArgsConstructor;
 @Builder
 public class AuthResponse {
 
-    private String token;
+    private String accessToken;
+    private String refreshToken;
     private String tokenType;
     private Long expiresIn;
+    private UserResponse user;
 }
