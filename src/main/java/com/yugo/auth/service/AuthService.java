@@ -7,6 +7,7 @@ import org.springframework.util.StringUtils;
 import com.yugo.auth.dto.request.AuthRequest;
 import com.yugo.auth.dto.request.RegisterRequest;
 import com.yugo.auth.dto.response.AuthResponse;
+import com.yugo.auth.dto.response.AuthResult;
 import com.yugo.auth.entity.enums.OtpType;
 import com.yugo.auth.entity.enums.Role;
 import com.yugo.auth.exception.*;
@@ -54,10 +55,7 @@ public class AuthService {
     private final OtpService otpService;
 
     @Transactional
-    public AuthResponse authenticateUser(AuthRequest authRequest) {
-        User user = userRepository.findByPhone(authRequest.getPhone())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
+    public AuthResult authenticateUser(AuthRequest authRequest) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         authRequest.getPhone(),
@@ -67,10 +65,8 @@ public class AuthService {
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        // Get UserPrincipal from authentication
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
 
-        // Lookup active org membership — embeds org_id in JWT for org users
         UUID orgId = orgMemberRepository.findByUserIdAndActiveTrue(userPrincipal.getId())
                 .map(OrgMember::getOrgId)
                 .orElse(null);
@@ -81,48 +77,44 @@ public class AuthService {
         String family = UUID.randomUUID().toString();
         storeRefreshToken(userPrincipal.getId().toString(), refreshToken, family);
 
-        return AuthResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
+        AuthResponse response = AuthResponse.builder()
+                .token(accessToken)
                 .tokenType("Bearer")
                 .expiresIn(tokenProvider.getJwtExpirationMs())
-                .user(mapToUserDto(user))
+                .build();
+
+        return AuthResult.builder()
+                .response(response)
+                .refreshToken(refreshToken)
                 .build();
     }
 
     @Transactional
-    public AuthResponse refreshToken(String refreshToken) {
-        // Validate the refresh token
+    public AuthResult refreshToken(String refreshToken) {
         if (!tokenProvider.validateToken(refreshToken)) {
             throw new InvalidTokenException("Invalid or expired refresh token");
         }
 
-        // Get user ID from refresh token
         UUID userId = tokenProvider.getUserIdFromJWT(refreshToken);
         String phone = tokenProvider.getPhoneFromJWT(refreshToken);
 
-        // Verify token exists in Redis
         String redisKey = REFRESH_PREFIX + refreshToken;
         String familyKey = FAMILY_PREFIX + refreshToken;
         String storedUserId = redisTemplate.opsForValue().get(redisKey);
         String tokenFamily = redisTemplate.opsForValue().get(familyKey);
 
         if (storedUserId == null || tokenFamily == null) {
-            // Possible reuse attack - invalidate all user tokens
             invalidateAllUserTokens(userId.toString());
             throw new InvalidTokenException("Refresh token has been revoked");
         }
 
-        // Verify stored user ID matches token
         if (!userId.toString().equals(storedUserId)) {
             throw new InvalidTokenException("Token mismatch");
         }
 
-        // Get user details
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Carry org_id forward from the old refresh token claims
         UUID orgId = null;
         try {
             String orgIdStr = tokenProvider.parseToken(refreshToken).get("org_id", String.class);
@@ -134,12 +126,15 @@ public class AuthService {
 
         updateRefreshToken(userId.toString(), refreshToken, newRefreshToken);
 
-        return AuthResponse.builder()
-                .accessToken(newAccessToken)
-                .refreshToken(newRefreshToken)
+        AuthResponse response = AuthResponse.builder()
+                .token(newAccessToken)
                 .tokenType("Bearer")
                 .expiresIn(tokenProvider.getJwtExpirationMs())
-                .user(mapToUserDto(user))
+                .build();
+
+        return AuthResult.builder()
+                .response(response)
+                .refreshToken(newRefreshToken)
                 .build();
     }
 

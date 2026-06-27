@@ -16,10 +16,12 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import com.yugo.auth.dto.request.AuthRequest;
 import com.yugo.auth.dto.request.RegisterRequest;
 import com.yugo.auth.dto.response.AuthResponse;
+import com.yugo.auth.dto.response.AuthResult;
 import com.yugo.auth.security.JwtTokenProvider;
 import com.yugo.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,6 +33,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -42,7 +45,12 @@ public class AuthController {
     private final AuthService authService;
     private final JwtTokenProvider jwtTokenProvider;
     private final CacheService cacheService;
-    private final JwtTokenProvider tokenProvider;
+
+    @Value("${app.cookie.domain:}")
+    private String cookieDomain;
+
+    @Value("${app.cookie.same-site:None}")
+    private String cookieSameSite;
 
     @Operation(hidden = true)
     @GetMapping("/ping")
@@ -82,18 +90,9 @@ public class AuthController {
     public ResponseEntity<AuthResponse> authenticateUser(
             @Valid @RequestBody AuthRequest authRequest,
             HttpServletResponse response) {
-        AuthResponse authResponse = authService.authenticateUser(authRequest);
-
-        AuthResponse sanitizedResponse = AuthResponse.builder()
-                .accessToken(authResponse.getAccessToken())
-                .refreshToken(authResponse.getRefreshToken())
-                .tokenType(authResponse.getTokenType())
-                .expiresIn(authResponse.getExpiresIn())
-                .user(authResponse.getUser())
-                .build();
-
-        addRefreshTokenCookie(response, authResponse.getRefreshToken());
-        return ResponseEntity.ok(sanitizedResponse);
+        AuthResult result = authService.authenticateUser(authRequest);
+        addRefreshTokenCookie(response, result.getRefreshToken());
+        return ResponseEntity.ok(result.getResponse());
     }
 
     @Operation(
@@ -140,13 +139,13 @@ public class AuthController {
         @ApiResponse(responseCode = "401", description = "Refresh token missing or expired", content = @Content)
     })
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refreshAccessToken(
+    public ResponseEntity<Map<String, String>> refreshAccessToken(
             HttpServletRequest request,
             HttpServletResponse response) {
         String refreshToken = extractRefreshToken(request);
-        AuthResponse authResponse = authService.refreshToken(refreshToken);
-        addRefreshTokenCookie(response, authResponse.getRefreshToken());
-        return ResponseEntity.ok(authResponse);
+        AuthResult result = authService.refreshToken(refreshToken);
+        addRefreshTokenCookie(response, result.getRefreshToken());
+        return ResponseEntity.ok(Map.of("token", result.getResponse().getToken()));
     }
 
     @Operation(hidden = true)
@@ -185,7 +184,10 @@ public class AuthController {
         cookie.setSecure(true);
         cookie.setPath("/");
         cookie.setMaxAge(7 * 24 * 60 * 60);
-        cookie.setAttribute("SameSite", "Strict");
+        cookie.setAttribute("SameSite", cookieSameSite);
+        if (cookieDomain != null && !cookieDomain.isBlank()) {
+            cookie.setDomain(cookieDomain);
+        }
         response.addCookie(cookie);
     }
 
@@ -195,7 +197,10 @@ public class AuthController {
         cookie.setSecure(true);
         cookie.setPath("/");
         cookie.setMaxAge(0);
-        cookie.setAttribute("SameSite", "Strict");
+        cookie.setAttribute("SameSite", cookieSameSite);
+        if (cookieDomain != null && !cookieDomain.isBlank()) {
+            cookie.setDomain(cookieDomain);
+        }
         response.addCookie(cookie);
     }
 
