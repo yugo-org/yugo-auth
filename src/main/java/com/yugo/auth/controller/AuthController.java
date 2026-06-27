@@ -44,8 +44,20 @@ public class AuthController {
     private final JwtTokenProvider jwtTokenProvider;
     private final CacheService cacheService;
 
-    @Value("${app.cookie.domain:yugo.online}")
+    @Value("${app.cookie.name:session-id}")
+    private String cookieName;
+
+    @Value("${app.cookie.secure:true}")
+    private boolean cookieSecure;
+
+    @Value("${app.cookie.domain:}")
     private String cookieDomain;
+
+    @Value("${app.cookie.path:/}")
+    private String cookiePath;
+
+    @Value("${app.cookie.http-only:true}")
+    private boolean cookieHttpOnly;
 
     @Value("${app.cookie.same-site:None}")
     private String cookieSameSite;
@@ -177,10 +189,10 @@ public class AuthController {
     }
 
     private void addRefreshTokenCookie(HttpServletResponse response, String refreshToken) {
-        Cookie cookie = new Cookie("refreshToken", refreshToken);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(true);
-        cookie.setPath("/");
+        Cookie cookie = new Cookie(cookieName, refreshToken);
+        cookie.setHttpOnly(cookieHttpOnly);
+        cookie.setSecure(cookieSecure);
+        cookie.setPath(cookiePath);
         cookie.setMaxAge(7 * 24 * 60 * 60);
         cookie.setAttribute("SameSite", cookieSameSite);
         if (cookieDomain != null && !cookieDomain.isBlank()) {
@@ -190,10 +202,10 @@ public class AuthController {
     }
 
     private void clearRefreshTokenCookie(HttpServletResponse response) {
-        Cookie cookie = new Cookie("refreshToken", "");
-        cookie.setHttpOnly(true);
-        cookie.setSecure(true);
-        cookie.setPath("/");
+        Cookie cookie = new Cookie(cookieName, "");
+        cookie.setHttpOnly(cookieHttpOnly);
+        cookie.setSecure(cookieSecure);
+        cookie.setPath(cookiePath);
         cookie.setMaxAge(0);
         cookie.setAttribute("SameSite", cookieSameSite);
         if (cookieDomain != null && !cookieDomain.isBlank()) {
@@ -225,7 +237,7 @@ public class AuthController {
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie cookie : cookies) {
-                if ("refreshToken".equals(cookie.getName())) {
+                if (cookieName.equals(cookie.getName())) {
                     return cookie.getValue();
                 }
             }
