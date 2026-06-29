@@ -29,7 +29,7 @@ public class OrganizationController {
 
     // ── Admin: org CRUD ──────────────────────────────────────────────────────
 
-    @PostMapping("/api/v1/admin/organizations")
+    @PostMapping("/api/v1/organizations")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create organization", security = @SecurityRequirement(name = "bearerAuth"))
@@ -37,16 +37,16 @@ public class OrganizationController {
         return orgService.createOrg(req);
     }
 
-    @GetMapping("/api/v1/admin/organizations")
+    @GetMapping("/api/v1/organizations")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "List all organizations", security = @SecurityRequirement(name = "bearerAuth"))
     public List<OrgResponse> listOrgs() {
         return orgService.listOrgs();
     }
 
-    // ── Admin: operator user creation ────────────────────────────────────────
+    // ── Operator user creation ───────────────────────────────────────────────
 
-    @PostMapping("/api/v1/admin/operators")
+    @PostMapping("/api/v1/operators")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create operator user (optionally assign to org)",
@@ -66,7 +66,7 @@ public class OrganizationController {
 
     // ── Org member management ────────────────────────────────────────────────
 
-    @PostMapping("/api/v1/admin/organizations/{orgId}/members")
+    @PostMapping("/api/v1/organizations/{orgId}/members")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN') or hasRole('ORG_OWNER')")
     @Operation(summary = "Add member to org", security = @SecurityRequirement(name = "bearerAuth"))
@@ -75,7 +75,7 @@ public class OrganizationController {
         return orgService.addMember(orgId, req);
     }
 
-    @DeleteMapping("/api/v1/admin/organizations/{orgId}/members/{userId}")
+    @DeleteMapping("/api/v1/organizations/{orgId}/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ADMIN') or hasRole('ORG_OWNER')")
     @Operation(summary = "Remove member from org", security = @SecurityRequirement(name = "bearerAuth"))
