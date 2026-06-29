@@ -55,8 +55,15 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
         return super.handleCommonExceptions(ex);
     }
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiError> handleUnhandledExceptions(Exception ex) {
+    @Override
+    @ExceptionHandler({
+            com.yugo.common.exception.InvalidTokenException.class,
+            UnauthorizedException.class,
+            BadCredentialsException.class,
+            com.yugo.common.exception.ApiException.class,
+            Exception.class
+    })
+    public ResponseEntity<ApiError> handleCommonExceptions(Exception ex) {
         ApiError error = new ApiError();
         error.setMessage(ex.getMessage());
 
