@@ -84,6 +84,8 @@ public class OrganizationController {
                 .id(user.getId())
                 .phone(user.getPhone())
                 .fullName(user.getFullName())
+                .email(user.getEmail())
+                .avatarUrl(user.getAvatarUrl())
                 .role(user.getRole().name())
                 .userType(user.getUserType().name())
                 .isActive(user.isActive())

@@ -66,6 +66,6 @@ public class UserSpecification {
     private static Specification<User> hasIsActive(Boolean isActive) {
         return (root, query, cb) ->
                 isActive == null ? null :
-                        cb.equal(root.get("isActive"), isActive);
+                        cb.equal(root.get("active"), isActive);
     }
 }

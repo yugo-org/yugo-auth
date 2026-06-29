@@ -389,6 +389,8 @@ public class AuthService {
                 .id(user.getId())
                 .phone(user.getPhone())
                 .fullName(user.getFullName())
+                .email(user.getEmail())
+                .avatarUrl(user.getAvatarUrl())
                 .role(user.getRole() != null ? user.getRole().name() : null)
                 .userType(user.getUserType() != null ? user.getUserType().name() : null)
                 .phoneVerified(user.isPhoneVerified())

@@ -9,6 +9,7 @@ CREATE TABLE users (
     email TEXT UNIQUE,
     password_hash TEXT NOT NULL,
     full_name TEXT NOT NULL,
+    avatar_url TEXT,
     role VARCHAR(20) NOT NULL CHECK (role IN (
         'PASSENGER', 'ADMIN', 'OPERATOR'
     )) DEFAULT 'PASSENGER',
