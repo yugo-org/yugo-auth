@@ -1,13 +1,24 @@
 package com.yugo.auth.controller;
 
+import com.yugo.auth.dto.request.UserFilterRequest;
 import com.yugo.auth.service.AuthService;
 import com.yugo.auth.service.UserService;
 import com.yugo.common.dto.auth.UserResponse;
 import com.yugo.common.enums.Role;
 import com.yugo.common.enums.UserType;
+import com.yugo.common.enums.UserVerificationStatus;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -47,15 +58,32 @@ public class UserController {
     }
 
     @Operation(
-        summary = "List all users",
-        description = "Returns all registered users. ADMIN only.",
-        security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+            summary = "List all users",
+            description = "Returns all registered users. Supports pagination, sorting, and filtering. ADMIN only.",
+            security = @SecurityRequirement(name = "bearerAuth")
     )
+    @Parameters({
+            // Pagination
+            @Parameter(name = "page",     in = ParameterIn.QUERY, description = "Page number (0-based)",          example = "0",        schema = @Schema(type = "integer", defaultValue = "0")),
+            @Parameter(name = "size",     in = ParameterIn.QUERY, description = "Number of records per page",     example = "20",       schema = @Schema(type = "integer", defaultValue = "20")),
+            @Parameter(name = "sort",     in = ParameterIn.QUERY, description = "Sort field and direction",       example = "fullName,asc", schema = @Schema(type = "string")),
+
+            // Filters
+            @Parameter(name = "fullName", in = ParameterIn.QUERY, description = "Partial match on full name",     example = "Ram",      schema = @Schema(type = "string")),
+            @Parameter(name = "phone",    in = ParameterIn.QUERY, description = "Partial match on phone number",  example = "98",       schema = @Schema(type = "string")),
+            @Parameter(name = "role",     in = ParameterIn.QUERY, description = "Exact role match",               example = "OPERATOR", schema = @Schema(type = "string",  allowableValues = {"ADMIN", "PASSENGER", "OPERATOR"})),
+            @Parameter(name = "userType", in = ParameterIn.QUERY, description = "Exact user type match",          example = "APP",      schema = @Schema(type = "string",  allowableValues = {"APP", "NFC", "QR"})),
+            @Parameter(name = "userVerificationStatus", in = ParameterIn.QUERY, description = "KYC status filter", example = "PENDING", schema = @Schema(implementation = UserVerificationStatus.class)),
+            @Parameter(name = "isActive", in = ParameterIn.QUERY, description = "Filter by active/inactive",      example = "true",     schema = @Schema(type = "boolean"))
+    })
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
-    public ResponseEntity<List<UserResponse>> getAllUsers() {
-        return ResponseEntity.ok(userService.getAllUsers());
+    public ResponseEntity<Page<UserResponse>> getAllUsers(
+            @PageableDefault(size = 20, sort = "fullName", direction = Sort.Direction.ASC) Pageable pageable,
+            @ModelAttribute UserFilterRequest filter) {
+        return ResponseEntity.ok(userService.getAllUsers(pageable, filter));
     }
+
 
     @Operation(
         summary = "Get user by ID",

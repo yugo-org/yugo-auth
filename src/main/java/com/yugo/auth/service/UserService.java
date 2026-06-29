@@ -1,11 +1,15 @@
 package com.yugo.auth.service;
 
+import com.yugo.auth.dto.request.UserFilterRequest;
 import com.yugo.auth.entity.User;
 import com.yugo.auth.entity.enums.Role;
 import com.yugo.auth.exception.InvalidInputException;
 import com.yugo.auth.exception.ResourceNotFoundException;
 import com.yugo.auth.repository.UserRepository;
+import com.yugo.auth.spec.UserSpecification;
 import com.yugo.common.dto.auth.UserResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,28 +25,17 @@ public class UserService {
     private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public List<UserResponse> getAllUsers() {
-        log.info("Fetching all users from the database");
-        List<User> users = userRepository.findAll();
-        if (users.isEmpty()) {
-            log.warn("No users found in the database");
-            return List.of(); // Return an empty list if no users are found
-        } else {
-            log.info("Found {} users in the database", users.size());
-            return users.stream()
-                    .map(user -> UserResponse.builder()
-                            .id(user.getId())
-                            .fullName(user.getFullName())
-                            .phone(user.getPhone())
-                            .role(user.getRole().toString())
-                            .userType(user.getUserType().toString())
-                            .userVerificationStatus(user.getVerificationStatus())
-                            .isActive(user.isActive())
-                            .build())
-                    .toList();
-        }
-
-
+    public Page<UserResponse> getAllUsers(Pageable pageable, UserFilterRequest filter) {
+        return userRepository.findAll(UserSpecification.withFilter(filter), pageable)
+                .map(user -> UserResponse.builder()
+                        .id(user.getId())
+                        .fullName(user.getFullName())
+                        .phone(user.getPhone())
+                        .role(user.getRole().toString())
+                        .userType(user.getUserType().toString())
+                        .userVerificationStatus(user.getVerificationStatus())
+                        .isActive(user.isActive())
+                        .build());
     }
 
     @Transactional(readOnly = true)
