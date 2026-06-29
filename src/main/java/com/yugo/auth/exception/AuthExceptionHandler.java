@@ -2,13 +2,16 @@ package com.yugo.auth.exception;
 
 import com.yugo.common.exception.ApiError;
 import com.yugo.common.exception.GlobalExceptionHandler;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
+@Slf4j
 public class AuthExceptionHandler extends GlobalExceptionHandler {
 
     // Auth-specific exceptions
@@ -17,6 +20,7 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
             UnverifiedUserException.class,
             DuplicateResourceException.class,
             InvalidInputException.class,
+            InvalidTokenException.class,
             RequestFailedException.class,
             TokenMismatchException.class,
             ResourceNotFoundException.class
@@ -24,9 +28,11 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleAuthExceptions(RuntimeException ex) {
         ApiError error = new ApiError();
         error.setMessage(ex.getMessage());
+        log.warn("Handled auth exception: {}", ex.getMessage(), ex);
 
         if (ex instanceof UserAlreadyExistsException ||
                 ex instanceof InvalidInputException ||
+                ex instanceof InvalidTokenException ||
                 ex instanceof RequestFailedException ||
                 ex instanceof TokenMismatchException) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
@@ -46,6 +52,27 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
         // Handle any other specific exceptions as needed
 
         // Fallback to parent handler
+        return super.handleCommonExceptions(ex);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiError> handleUnhandledExceptions(Exception ex) {
+        ApiError error = new ApiError();
+        error.setMessage(ex.getMessage());
+
+        if (ex instanceof AuthenticationCredentialsNotFoundException ||
+                ex instanceof BadCredentialsException ||
+                ex instanceof UnauthorizedException) {
+            log.warn("Handled authentication exception: {}", ex.getMessage(), ex);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+        }
+
+        if (ex instanceof IllegalArgumentException) {
+            log.warn("Handled invalid request: {}", ex.getMessage(), ex);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+
+        log.error("Unhandled exception in yugo-auth", ex);
         return super.handleCommonExceptions(ex);
     }
 }

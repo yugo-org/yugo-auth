@@ -33,7 +33,9 @@ public class UserService {
                         .phone(user.getPhone())
                         .role(user.getRole().toString())
                         .userType(user.getUserType().toString())
-                        .userVerificationStatus(user.getVerificationStatus())
+                        .phoneVerified(user.isPhoneVerified())
+                        .emailVerified(user.isEmailVerified())
+                        .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : null)
                         .isActive(user.isActive())
                         .build());
     }
@@ -50,7 +52,9 @@ public class UserService {
                 .phone(user.getPhone())
                 .role(user.getRole().toString())
                 .userType(user.getUserType().toString())
-                .userVerificationStatus(user.getVerificationStatus())
+                .phoneVerified(user.isPhoneVerified())
+                .emailVerified(user.isEmailVerified())
+                .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : null)
                 .isActive(user.isActive())
                 .build();
 
@@ -103,7 +107,9 @@ public class UserService {
                         .phone(user.getPhone())
                         .role(user.getRole().toString())
                         .userType(user.getUserType().toString())
-                        .userVerificationStatus(user.getVerificationStatus())
+                        .phoneVerified(user.isPhoneVerified())
+                        .emailVerified(user.isEmailVerified())
+                        .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : null)
                         .isActive(user.isActive())
                         .build())
                 .toList();

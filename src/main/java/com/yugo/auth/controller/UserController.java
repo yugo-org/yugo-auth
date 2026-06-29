@@ -4,9 +4,9 @@ import com.yugo.auth.dto.request.UserFilterRequest;
 import com.yugo.auth.service.AuthService;
 import com.yugo.auth.service.UserService;
 import com.yugo.common.dto.auth.UserResponse;
+import com.yugo.common.enums.KycStatus;
 import com.yugo.common.enums.Role;
 import com.yugo.common.enums.UserType;
-import com.yugo.common.enums.UserVerificationStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -73,7 +73,9 @@ public class UserController {
             @Parameter(name = "phone",    in = ParameterIn.QUERY, description = "Partial match on phone number",  example = "98",       schema = @Schema(type = "string")),
             @Parameter(name = "role",     in = ParameterIn.QUERY, description = "Exact role match",               example = "OPERATOR", schema = @Schema(type = "string",  allowableValues = {"ADMIN", "PASSENGER", "OPERATOR"})),
             @Parameter(name = "userType", in = ParameterIn.QUERY, description = "Exact user type match",          example = "APP",      schema = @Schema(type = "string",  allowableValues = {"APP", "NFC", "QR"})),
-            @Parameter(name = "userVerificationStatus", in = ParameterIn.QUERY, description = "KYC status filter", example = "PENDING", schema = @Schema(implementation = UserVerificationStatus.class)),
+            @Parameter(name = "kycStatus", in = ParameterIn.QUERY, description = "KYC status filter", example = "PENDING", schema = @Schema(implementation = KycStatus.class)),
+            @Parameter(name = "phoneVerified", in = ParameterIn.QUERY, description = "Filter by phone verification state", example = "true", schema = @Schema(type = "boolean")),
+            @Parameter(name = "emailVerified", in = ParameterIn.QUERY, description = "Filter by email verification state", example = "false", schema = @Schema(type = "boolean")),
             @Parameter(name = "isActive", in = ParameterIn.QUERY, description = "Filter by active/inactive",      example = "true",     schema = @Schema(type = "boolean"))
     })
     @PreAuthorize("hasRole('ADMIN')")

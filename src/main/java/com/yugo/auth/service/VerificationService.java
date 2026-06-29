@@ -15,8 +15,8 @@ import com.yugo.common.dto.auth.DocumentDto;
 import com.yugo.common.dto.auth.verification.VerificationRequestDto;
 import com.yugo.common.dto.auth.verification.VerificationReviewDto;
 import com.yugo.common.dto.auth.verification.VerificationReviewResponse;
+import com.yugo.common.enums.KycStatus;
 import com.yugo.common.enums.UserType;
-import com.yugo.common.enums.UserVerificationStatus;
 import com.yugo.common.enums.verification.VerificationRequestStatus;
 import com.yugo.common.enums.verification.VerificationRequestType;
 import lombok.RequiredArgsConstructor;
@@ -63,6 +63,11 @@ public class VerificationService {
 
         VerificationRequest savedRequest = requestRepository.save(verificationRequest);
 
+        if (request.getRequestType() == VerificationRequestType.IDENTITY_VERIFICATION) {
+            user.setKycStatus(KycStatus.PENDING);
+            userRepository.save(user);
+        }
+
         // Link documents to the verification request
         documents.forEach(doc -> {
             doc.setVerificationRequest(savedRequest);
@@ -105,10 +110,7 @@ public class VerificationService {
         });
         documentRepository.saveAll(documents);
 
-        // Update user verification status if approved
-        if (review.getApproved()) {
-            updateUserVerificationStatus(request.getUser(), request.getRequestType());
-        }
+        updateUserVerificationState(request.getUser(), request.getRequestType(), review.getApproved());
 
         // Notify user
 //        notificationService.notifyUserOfVerificationResult(request.getUser(), request);
@@ -120,20 +122,24 @@ public class VerificationService {
                 .build();
     }
 
-    private void updateUserVerificationStatus(User user, VerificationRequestType requestType) {
+    private void updateUserVerificationState(User user, VerificationRequestType requestType, boolean approved) {
         switch (requestType) {
-            case IDENTITY_VERIFICATION:
-                user.setVerificationStatus(UserVerificationStatus.FULLY_VERIFIED);
-                break;
-            case STUDENT_DISCOUNT:
-                user.setUserType(UserType.STUDENT);
-                break;
-            case SENIOR_DISCOUNT:
-                user.setUserType(UserType.SENIOR);
-                break;
-            case DISABILITY_DISCOUNT:
-                user.setUserType(UserType.DISABLED);
-                break;
+            case IDENTITY_VERIFICATION -> user.setKycStatus(approved ? KycStatus.APPROVED : KycStatus.REJECTED);
+            case STUDENT_DISCOUNT -> {
+                if (approved) {
+                    user.setUserType(UserType.STUDENT);
+                }
+            }
+            case SENIOR_DISCOUNT -> {
+                if (approved) {
+                    user.setUserType(UserType.SENIOR);
+                }
+            }
+            case DISABILITY_DISCOUNT -> {
+                if (approved) {
+                    user.setUserType(UserType.DISABLED);
+                }
+            }
         }
         userRepository.save(user);
     }

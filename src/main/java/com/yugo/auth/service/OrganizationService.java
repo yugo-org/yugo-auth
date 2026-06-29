@@ -18,8 +18,8 @@ import com.yugo.auth.repository.OrgMemberRepository;
 import com.yugo.auth.repository.OrganizationRepository;
 import com.yugo.auth.repository.UserRepository;
 import com.yugo.auth.spec.OrgSpecification;
+import com.yugo.common.enums.KycStatus;
 import com.yugo.common.enums.UserType;
-import com.yugo.common.enums.UserVerificationStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -172,7 +172,9 @@ public class OrganizationService {
                 .role(role)
                 .userType(UserType.REGULAR)
                 .active(true)
-                .verificationStatus(UserVerificationStatus.PHONE_VERIFIED)
+                .phoneVerified(false)
+                .emailVerified(false)
+                .kycStatus(KycStatus.NOT_SUBMITTED)
                 .build();
         user = userRepo.save(user);
 

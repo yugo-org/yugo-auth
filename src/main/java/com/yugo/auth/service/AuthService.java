@@ -1,8 +1,8 @@
 package com.yugo.auth.service;
 
 import com.yugo.common.dto.auth.UserResponse;
+import com.yugo.common.enums.KycStatus;
 import com.yugo.common.enums.UserType;
-import com.yugo.common.enums.UserVerificationStatus;
 import org.springframework.util.StringUtils;
 import com.yugo.auth.dto.request.AuthRequest;
 import com.yugo.auth.dto.request.RegisterRequest;
@@ -191,6 +191,8 @@ public class AuthService {
 //        }
 
         // 3. Create and save user
+        boolean phoneVerified = isPhoneVerified(registerRequest.getPhone());
+
         User user = User.builder()
                 .phone(registerRequest.getPhone())
                 .password(passwordEncoder.encode(registerRequest.getPassword()))
@@ -198,7 +200,9 @@ public class AuthService {
                 .role(Role.PASSENGER)
                 .userType(registerRequest.getUserType() != null ? registerRequest.getUserType() : UserType.REGULAR)
                 .active(true)
-                .verificationStatus(UserVerificationStatus.PHONE_VERIFIED)
+                .phoneVerified(phoneVerified)
+                .emailVerified(false)
+                .kycStatus(KycStatus.NOT_SUBMITTED)
                 .build();
 
         User savedUser = userRepository.save(user);
@@ -387,9 +391,16 @@ public class AuthService {
                 .fullName(user.getFullName())
                 .role(user.getRole() != null ? user.getRole().name() : null)
                 .userType(user.getUserType() != null ? user.getUserType().name() : null)
+                .phoneVerified(user.isPhoneVerified())
+                .emailVerified(user.isEmailVerified())
+                .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : null)
                 .isActive(user.isActive())
-                .userVerificationStatus(user.getVerificationStatus())
                 .build();
+    }
+
+    private boolean isPhoneVerified(String phone) {
+        String verifiedKey = "verified:PHONE:" + phone;
+        return "true".equals(redisTemplate.opsForValue().get(verifiedKey));
     }
 
     public boolean isUserActive(UUID userId) {

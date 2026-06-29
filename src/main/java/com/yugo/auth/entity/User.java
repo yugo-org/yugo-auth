@@ -1,7 +1,7 @@
 package com.yugo.auth.entity;
 
+import com.yugo.common.enums.KycStatus;
 import com.yugo.common.enums.UserType;
-import com.yugo.common.enums.UserVerificationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -49,9 +49,15 @@ public class User {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "phone_verified", nullable = false)
+    private boolean phoneVerified = false;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
     @Enumerated(EnumType.STRING)
-    @Column(name = "verification_status", length = 20, nullable = false)
-    private UserVerificationStatus verificationStatus = UserVerificationStatus.UNVERIFIED;
+    @Column(name = "kyc_status", length = 20, nullable = false)
+    private KycStatus kycStatus = KycStatus.NOT_SUBMITTED;
 
     @Column(name = "failed_verification_attempts", nullable = false)
     private int failedVerificationAttempts = 0;

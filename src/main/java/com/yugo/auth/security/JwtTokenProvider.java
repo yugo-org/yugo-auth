@@ -1,5 +1,7 @@
 package com.yugo.auth.security;
 
+import com.yugo.auth.exception.InvalidInputException;
+import com.yugo.auth.exception.InvalidTokenException;
 import com.yugo.auth.entity.enums.Role;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
@@ -123,15 +125,15 @@ public class JwtTokenProvider {
                     .parseSignedClaims(token)
                     .getPayload();
         } catch (ExpiredJwtException e) {
-            throw new RuntimeException("Token has expired", e);
+            throw new InvalidTokenException("Token has expired");
         } catch (UnsupportedJwtException e) {
-            throw new RuntimeException("Unsupported JWT token", e);
+            throw new InvalidTokenException("Unsupported JWT token");
         } catch (MalformedJwtException e) {
-            throw new RuntimeException("Invalid JWT token", e);
+            throw new InvalidTokenException("Invalid JWT token");
         } catch (JwtException e) {
-            throw new RuntimeException("Invalid JWT signature", e);
+            throw new InvalidTokenException("Invalid JWT signature");
         } catch (IllegalArgumentException e) {
-            throw new RuntimeException("JWT claims string is empty", e);
+            throw new InvalidInputException("JWT claims string is empty");
         }
     }
 
@@ -194,7 +196,7 @@ public class JwtTokenProvider {
 
     public String getUserIdFromToken(String bearer) {
         if (bearer == null || !bearer.startsWith("Bearer ")) {
-            throw new IllegalArgumentException("Invalid token format");
+            throw new InvalidInputException("Invalid token format");
         }
         String token = bearer.substring(7);
         Claims claims = parseToken(token);
