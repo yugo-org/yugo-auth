@@ -4,6 +4,7 @@ import com.yugo.common.enums.KycStatus;
 import com.yugo.common.enums.UserType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import com.yugo.auth.entity.enums.Role;
@@ -49,13 +50,16 @@ public class User {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    @ColumnDefault("false")
     @Column(name = "phone_verified", nullable = false)
     private boolean phoneVerified = false;
 
+    @ColumnDefault("false")
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified = false;
 
     @Enumerated(EnumType.STRING)
+    @ColumnDefault("'NOT_SUBMITTED'")
     @Column(name = "kyc_status", length = 20, nullable = false)
     private KycStatus kycStatus = KycStatus.NOT_SUBMITTED;
 
