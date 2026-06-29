@@ -3,17 +3,28 @@ package com.yugo.auth.controller;
 import com.yugo.auth.dto.request.AddOrgMemberRequest;
 import com.yugo.auth.dto.request.CreateOrgRequest;
 import com.yugo.auth.dto.request.CreateOperatorRequest;
+import com.yugo.auth.dto.request.OrgFilterRequest;
 import com.yugo.auth.dto.response.OrgMemberResponse;
 import com.yugo.auth.dto.response.OrgResponse;
 import com.yugo.auth.entity.User;
+import com.yugo.auth.entity.enums.OrgType;
 import com.yugo.auth.service.OrganizationService;
 import com.yugo.common.dto.auth.UserResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,9 +50,24 @@ public class OrganizationController {
 
     @GetMapping("/api/v1/organizations")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "List all organizations", security = @SecurityRequirement(name = "bearerAuth"))
-    public List<OrgResponse> listOrgs() {
-        return orgService.listOrgs();
+    @Operation(
+            summary = "List all organizations",
+            description = "Returns all organizations. Supports pagination, sorting, and filtering. ADMIN only.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @Parameters({
+            @Parameter(name = "page",      in = ParameterIn.QUERY, description = "Page number (0-based)",     example = "0",          schema = @Schema(type = "integer", defaultValue = "0")),
+            @Parameter(name = "size",      in = ParameterIn.QUERY, description = "Records per page",          example = "20",         schema = @Schema(type = "integer", defaultValue = "20")),
+            @Parameter(name = "sort",      in = ParameterIn.QUERY, description = "Sort field and direction",  example = "name,asc",   schema = @Schema(type = "string")),
+            @Parameter(name = "name",      in = ParameterIn.QUERY, description = "Partial name match",        example = "Kathmandu",  schema = @Schema(type = "string")),
+            @Parameter(name = "regNumber", in = ParameterIn.QUERY, description = "Partial reg number match",  example = "REG",        schema = @Schema(type = "string")),
+            @Parameter(name = "type",      in = ParameterIn.QUERY, description = "Exact org type",            example = "OPERATOR",   schema = @Schema(implementation = OrgType.class)),
+            @Parameter(name = "active",    in = ParameterIn.QUERY, description = "Filter by active status",   example = "true",       schema = @Schema(type = "boolean"))
+    })
+    public ResponseEntity<Page<OrgResponse>> listOrgs(
+            @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
+            @Parameter(hidden = true) @ModelAttribute OrgFilterRequest filter) {
+        return ResponseEntity.ok(orgService.listOrgs(pageable, filter));
     }
 
     // ── Operator user creation ───────────────────────────────────────────────

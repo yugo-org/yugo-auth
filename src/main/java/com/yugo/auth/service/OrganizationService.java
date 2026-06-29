@@ -3,6 +3,7 @@ package com.yugo.auth.service;
 import com.yugo.auth.dto.request.AddOrgMemberRequest;
 import com.yugo.auth.dto.request.CreateOrgRequest;
 import com.yugo.auth.dto.request.CreateOperatorRequest;
+import com.yugo.auth.dto.request.OrgFilterRequest;
 import com.yugo.auth.dto.response.OrgMemberResponse;
 import com.yugo.auth.dto.response.OrgResponse;
 import com.yugo.auth.entity.OrgMember;
@@ -16,15 +17,19 @@ import com.yugo.auth.exception.ResourceNotFoundException;
 import com.yugo.auth.repository.OrgMemberRepository;
 import com.yugo.auth.repository.OrganizationRepository;
 import com.yugo.auth.repository.UserRepository;
+import com.yugo.auth.spec.OrgSpecification;
 import com.yugo.common.enums.UserType;
 import com.yugo.common.enums.UserVerificationStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -114,13 +119,31 @@ public class OrganizationService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrgResponse> listOrgs() {
-        return orgRepo.findAll().stream()
-                .map(org -> {
-                    int count = memberRepo.findByOrgIdAndActiveTrue(org.getId()).size();
-                    return toOrgResponse(org, count);
-                })
-                .collect(Collectors.toList());
+    public Page<OrgResponse> listOrgs(Pageable pageable, OrgFilterRequest filter) {
+
+        Page<Organization> page = orgRepo.findAll(
+                OrgSpecification.withFilter(filter), pageable);
+
+        if (page.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        // ONE count query for all orgs on this page
+        List<UUID> orgIds = page.getContent().stream()
+                .map(Organization::getId)
+                .toList();
+
+        Map<UUID, Long> memberCounts = memberRepo.countActiveByOrgIds(orgIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        row -> (UUID) row[0],
+                        row -> (Long) row[1]
+                ));
+
+        return page.map(org -> toOrgResponse(
+                org,
+                memberCounts.getOrDefault(org.getId(), 0L).intValue()
+        ));
     }
 
     @Transactional(readOnly = true)
