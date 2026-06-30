@@ -219,10 +219,13 @@ public class OrganizationService {
     }
 
     private OrgMemberResponse toMemberResponse(OrgMember m) {
+        User user = userRepo.findById(m.getUserId()).orElse(null);
         return OrgMemberResponse.builder()
                 .id(m.getId())
-                .orgId(m.getOrgId())
                 .userId(m.getUserId())
+                .fullName(user != null ? user.getFullName() : null)
+                .phone(user != null ? user.getPhone() : null)
+                .email(user != null ? user.getEmail() : null)
                 .orgRole(m.getOrgRole())
                 .active(m.isActive())
                 .joinedAt(m.getJoinedAt())

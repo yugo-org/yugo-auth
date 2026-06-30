@@ -11,8 +11,10 @@ import java.util.UUID;
 @Builder
 public class OrgMemberResponse {
     private UUID id;
-    private UUID orgId;
     private UUID userId;
+    private String fullName;
+    private String phone;
+    private String email;
     private OrgRole orgRole;
     private boolean active;
     private Instant joinedAt;

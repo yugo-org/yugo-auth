@@ -3,6 +3,7 @@ package com.yugo.auth.entity;
 import com.yugo.auth.entity.enums.OrgRole;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -34,7 +35,7 @@ public class OrgMember {
     @Builder.Default
     private boolean active = true;
 
-    @Column(name = "joined_at", updatable = false)
-    @Builder.Default
-    private Instant joinedAt = Instant.now();
+    @CreationTimestamp
+    @Column(name = "joined_at", updatable = false, nullable = false)
+    private Instant joinedAt;
 }
