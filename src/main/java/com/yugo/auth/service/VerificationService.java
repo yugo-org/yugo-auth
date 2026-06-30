@@ -84,7 +84,7 @@ public class VerificationService {
     }
 
     @Transactional
-    public VerificationReviewResponse reviewVerificationRequest(UUID requestId, VerificationReviewDto review) {
+    public VerificationReviewResponse reviewVerificationRequest(UUID requestId, VerificationReviewDto review, UUID adminId) {
         VerificationRequest request = requestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Verification request not found"));
 
@@ -93,24 +93,24 @@ public class VerificationService {
         }
 
         // Update request status
-        request.setStatus(review.getApproved() ? VerificationRequestStatus.APPROVED : VerificationRequestStatus.REJECTED);
+        request.setStatus(review.isApproved() ? VerificationRequestStatus.APPROVED : VerificationRequestStatus.REJECTED);
         request.setReviewedAt(LocalDateTime.now());
-        request.setReviewedBy(review.getAdminId());
+        request.setReviewedBy(adminId);
         request.setRejectionReason(review.getRemarks());
 
         // Update documents status
         List<UserDocument> documents = documentRepository.findByVerificationRequest_RequestId(requestId);
         documents.forEach(doc -> {
-            doc.setStatus(review.getApproved() ? DocumentStatus.APPROVED : DocumentStatus.REJECTED);
+            doc.setStatus(review.isApproved() ? DocumentStatus.APPROVED : DocumentStatus.REJECTED);
             doc.setReviewedAt(LocalDateTime.now());
-            doc.setReviewedBy(review.getAdminId());
-            if (!review.getApproved()) {
+            doc.setReviewedBy(adminId);
+            if (!review.isApproved()) {
                 doc.setRejectionReason(review.getRemarks());
             }
         });
         documentRepository.saveAll(documents);
 
-        updateUserVerificationState(request.getUser(), request.getRequestType(), review.getApproved());
+        updateUserVerificationState(request.getUser(), request.getRequestType(), review.isApproved());
 
         // Notify user
 //        notificationService.notifyUserOfVerificationResult(request.getUser(), request);
@@ -118,7 +118,7 @@ public class VerificationService {
         return VerificationReviewResponse.builder()
                 .requestId(request.getRequestId())
                 .status(request.getStatus())
-                .message(review.getApproved() ? "Verification approved" : "Verification rejected: " + review.getRemarks())
+                .message(review.isApproved() ? "Verification approved" : "Verification rejected: " + review.getRemarks())
                 .build();
     }
 

@@ -2,6 +2,7 @@ package com.yugo.auth.controller;
 
 import com.yugo.auth.dto.request.VerificationSubmissionDto;
 import com.yugo.auth.dto.response.VerificationRequestResponse;
+import com.yugo.auth.security.UserPrincipal;
 import com.yugo.auth.service.VerificationService;
 import com.yugo.common.dto.auth.verification.VerificationRequestDto;
 import com.yugo.common.dto.auth.verification.VerificationReviewDto;
@@ -14,6 +15,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -48,8 +50,10 @@ public class VerificationController {
     @PostMapping("/{requestId}/review")
     public ResponseEntity<VerificationReviewResponse> reviewVerificationRequest(
             @PathVariable UUID requestId,
-            @RequestBody VerificationReviewDto review) {
-        return ResponseEntity.ok(verificationService.reviewVerificationRequest(requestId, review));
+            @RequestBody VerificationReviewDto review,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return ResponseEntity.ok(verificationService.reviewVerificationRequest(requestId, review, principal.getId()));
     }
 
     @Operation(hidden = true)
