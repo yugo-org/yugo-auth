@@ -46,7 +46,8 @@ public class SecurityConfig {
                                 "/api/v1/users/*/type",
                                 "/api/v1/users/ids",
                                 "/api/auth/validate",
-                                "/api/users/*/validate"
+                                "/api/users/*/validate",
+                                "/internal/**"
                         ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs").permitAll()
                         .requestMatchers("/api/v1/organizations/**").authenticated()
