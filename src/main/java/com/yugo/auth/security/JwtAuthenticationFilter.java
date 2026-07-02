@@ -31,8 +31,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String jwt = getJwtFromRequest(request);
 
             if (jwt != null && tokenProvider.validateToken(jwt) ) {
-                String phone = tokenProvider.getPhoneFromJWT(jwt);
-                var userDetails = userDetailService.loadUserByUsername(phone);
+                var userId = tokenProvider.getUserIdFromJWT(jwt);
+                var userDetails = userDetailService.loadUserById(userId);
 
                 var authentication = new UsernamePasswordAuthenticationToken(
                         userDetails, null, userDetails.getAuthorities());

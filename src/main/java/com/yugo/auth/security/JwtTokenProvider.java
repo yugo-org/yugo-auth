@@ -37,14 +37,13 @@ public class JwtTokenProvider {
         this.redisTemplate = redisTemplate;
     }
 
-    // Generate access token with UUID as subject, phone, role, and optional org_id claim
+    // Generate access token with UUID as subject, role, and optional org_id claim
     public String generateToken(UUID userId, String phone, Role role, UUID orgId) {
         Date currentDate = new Date();
         Date expireDate = new Date(currentDate.getTime() + jwtExpirationMs);
 
         var builder = Jwts.builder()
                 .subject(userId.toString())
-                .claim("phone", phone)
                 .claim("role", role.toString())
                 .issuedAt(currentDate)
                 .expiration(expireDate);
@@ -73,7 +72,6 @@ public class JwtTokenProvider {
 
         var builder = Jwts.builder()
                 .subject(userId.toString())
-                .claim("phone", phone)
                 .claim("role", role.toString())
                 .issuedAt(currentDate)
                 .expiration(expireDate);
