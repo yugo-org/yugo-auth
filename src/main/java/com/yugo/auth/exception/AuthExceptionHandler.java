@@ -5,6 +5,7 @@ import com.yugo.common.exception.GlobalExceptionHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -66,6 +67,12 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleCommonExceptions(Exception ex) {
         ApiError error = new ApiError();
         error.setMessage(ex.getMessage());
+
+        if (ex instanceof AccessDeniedException) {
+            log.warn("Access denied: {}", ex.getMessage());
+            error.setMessage(ex.getMessage() != null ? ex.getMessage() : "Access denied — insufficient role");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+        }
 
         if (ex instanceof AuthenticationCredentialsNotFoundException ||
                 ex instanceof BadCredentialsException ||
