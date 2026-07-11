@@ -7,8 +7,12 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import com.yugo.auth.entity.enums.OtpType;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.security.SecureRandom;
 import java.time.Duration;
-import java.util.Random;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -21,17 +25,20 @@ public class OtpService {
     @Value("${app.otp.expiry-minutes:5}")
     private long otpExpirationMinutes;
 
+    // Testing channel: post OTPs to a Discord webhook. Unset -> falls back to logging.
+    @Value("${app.otp.discord-webhook:}")
+    private String discordWebhook;
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5)).build();
+
     public void sendOtp(String recipient, OtpType otpType) {
         String code = generateOtp();
         String otpKey = buildKey(recipient, otpType);
 
         redisTemplate.opsForValue().set(otpKey, code, Duration.ofMinutes(otpExpirationMinutes));
-        log.info("✅ OTP stored in Redis - key: {}, value: {}", otpKey, code);
-
-        switch (otpType) {
-            case PHONE -> mockSendSms(recipient, code);
-            case EMAIL, PASSWORD_RESET -> mockSendEmail(recipient, code);
-        }
+        deliver(recipient, code, otpType);
     }
 
     public boolean verifyOtp(String recipient, String code, OtpType otpType) {
@@ -65,14 +72,37 @@ public class OtpService {
     }
 
     private String generateOtp() {
-        return String.format("%06d", new Random().nextInt(999999));
+        return String.format("%06d", RANDOM.nextInt(1_000_000));
     }
 
-    private void mockSendSms(String to, String code) {
-        log.info("📲 MOCK SMS to {}: Your OTP is {}", to, code);
+    /** Deliver the OTP to the Discord test channel; log-only if no webhook is configured. */
+    private void deliver(String to, String code, OtpType otpType) {
+        String channel = (otpType == OtpType.EMAIL || otpType == OtpType.PASSWORD_RESET) ? "Email" : "Phone";
+        String text = String.format(
+                "**Yugo OTP**%nPurpose: %s%n%s: `%s`%nCode: **%s**%nValid: %d min",
+                otpType, channel, to, code, otpExpirationMinutes);
+        if (discordWebhook == null || discordWebhook.isBlank()) {
+            log.info("📲 OTP for {} [{}]: {} (no delivery channel configured)", to, otpType, code);
+            return;
+        }
+        try {
+            String body = "{\"content\":\"" + jsonEscape(text) + "\"}";
+            HttpResponse<Void> res = HTTP.send(
+                    HttpRequest.newBuilder(URI.create(discordWebhook))
+                            .header("Content-Type", "application/json")
+                            .timeout(Duration.ofSeconds(8))
+                            .POST(HttpRequest.BodyPublishers.ofString(body))
+                            .build(),
+                    HttpResponse.BodyHandlers.discarding());
+            if (res.statusCode() >= 300) {
+                log.warn("Discord OTP webhook returned {}", res.statusCode());
+            }
+        } catch (Exception e) {
+            log.warn("Discord OTP send failed for {}: {}", to, e.getMessage());
+        }
     }
 
-    private void mockSendEmail(String to, String code) {
-        log.info("📧 MOCK EMAIL to {}: Your OTP is {}", to, code);
+    private static String jsonEscape(String s) {
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "");
     }
 }
