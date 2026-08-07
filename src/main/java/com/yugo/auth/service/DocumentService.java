@@ -38,7 +38,7 @@ public class DocumentService {
                 .docType(request.getDocumentType())
                 .s3Path(fileUrl)
                 .status(DocumentStatus.PENDING)
-                .verificationPurpose(VerificationPurpose.valueOf(request.getVerificationPurpose()))
+                .verificationPurpose(parsePurpose(request.getVerificationPurpose()))
                 .build();
 
         UserDocument savedDoc = documentRepository.save(doc);
@@ -48,5 +48,15 @@ public class DocumentService {
 //                .documentUrl(fileUrl)
                 .message("Document uploaded successfully")
                 .build();
+    }
+
+    /** Parse the verification purpose leniently; unknown/blank values fall back to OTHER. */
+    private VerificationPurpose parsePurpose(String purpose) {
+        if (purpose == null || purpose.isBlank()) return VerificationPurpose.OTHER;
+        try {
+            return VerificationPurpose.valueOf(purpose.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return VerificationPurpose.OTHER;
+        }
     }
 }

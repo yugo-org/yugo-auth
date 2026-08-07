@@ -39,7 +39,7 @@ public class DocumentController {
     @ApiResponse(responseCode = "200", description = "Document uploaded, returns document URL and metadata")
     @PostMapping("/upload")
     public ResponseEntity<DocumentUploadResponse> uploadDocument(
-            @RequestParam("userId") UUID userId,
+            @RequestHeader("X-User-Id") UUID userId,
             @RequestParam("documentType") DocumentType documentType,
             @RequestParam("file") MultipartFile file,
             @RequestParam("purpose") String purpose,
