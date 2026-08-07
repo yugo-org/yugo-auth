@@ -27,8 +27,6 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
             ResourceNotFoundException.class
     })
     public ResponseEntity<ApiError> handleAuthExceptions(RuntimeException ex) {
-        ApiError error = new ApiError();
-        error.setMessage(ex.getMessage());
         log.warn("Handled auth exception: {}", ex.getMessage(), ex);
 
         if (ex instanceof UserAlreadyExistsException ||
@@ -36,21 +34,20 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
                 ex instanceof InvalidTokenException ||
                 ex instanceof RequestFailedException ||
                 ex instanceof TokenMismatchException) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            return respond(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
         else if (ex instanceof UnverifiedUserException) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+            return respond(HttpStatus.UNAUTHORIZED, ex.getMessage());
         }
         else if (ex instanceof DuplicateResourceException) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+            return respond(HttpStatus.CONFLICT, ex.getMessage());
         }
         else if (ex instanceof ResourceNotFoundException) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            return respond(HttpStatus.NOT_FOUND, ex.getMessage());
         }
         else if (ex instanceof BadCredentialsException) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+            return respond(HttpStatus.UNAUTHORIZED, ex.getMessage());
         }
-        // Handle any other specific exceptions as needed
 
         // Fallback to parent handler
         return super.handleCommonExceptions(ex);
@@ -65,28 +62,21 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
             Exception.class
     })
     public ResponseEntity<ApiError> handleCommonExceptions(Exception ex) {
-        ApiError error = new ApiError();
-        error.setMessage(ex.getMessage());
-
         if (ex instanceof AccessDeniedException) {
             log.warn("Access denied: {}", ex.getMessage());
-            error.setMessage(ex.getMessage() != null ? ex.getMessage() : "Access denied — insufficient role");
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+            return respond(HttpStatus.FORBIDDEN,
+                    ex.getMessage() != null ? ex.getMessage() : "Access denied — insufficient role");
         }
 
         if (ex instanceof AuthenticationCredentialsNotFoundException ||
                 ex instanceof BadCredentialsException ||
                 ex instanceof UnauthorizedException) {
             log.warn("Handled authentication exception: {}", ex.getMessage(), ex);
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+            return respond(HttpStatus.UNAUTHORIZED, ex.getMessage());
         }
 
-        if (ex instanceof IllegalArgumentException) {
-            log.warn("Handled invalid request: {}", ex.getMessage(), ex);
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
-        }
-
-        log.error("Unhandled exception in yugo-auth", ex);
+        // Everything else (including Spring's missing-part / bad-request errors) is
+        // classified and fully populated by the shared handler.
         return super.handleCommonExceptions(ex);
     }
 }
