@@ -199,8 +199,9 @@ public class OrganizationService {
         return switch (orgRole) {
             case OWNER -> Role.ORG_OWNER;
             case MANAGER -> Role.ORG_MANAGER;
-            case CONDUCTOR -> Role.CONDUCTOR;
-            case DRIVER -> Role.DRIVER;
+            // Drivers and conductors are both OPERATOR at the auth level (the domain's
+            // single operator role); DRIVER/CONDUCTOR stays their org membership role.
+            case CONDUCTOR, DRIVER -> Role.OPERATOR;
         };
     }
 
