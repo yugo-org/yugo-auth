@@ -56,6 +56,21 @@ public class VerificationController {
         return ResponseEntity.ok(verificationService.reviewVerificationRequest(requestId, review, principal.getId()));
     }
 
+    @Operation(
+        summary = "Get a verification request by id",
+        description = "Returns one KYC request with its document photo URLs. The owner sees their own request; ADMIN sees any.",
+        security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponse(responseCode = "200", description = "Verification request")
+    @GetMapping("/request/{requestId}")
+    public ResponseEntity<VerificationRequestDto> getVerificationRequest(
+            @PathVariable UUID requestId,
+            @RequestHeader("X-User-Id") UUID callerId,
+            @RequestHeader("X-User-Role") String role) {
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(role);
+        return ResponseEntity.ok(verificationService.getVerificationRequest(requestId, callerId, isAdmin));
+    }
+
     @Operation(hidden = true)
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<VerificationRequestDto>> getUserVerificationRequests(

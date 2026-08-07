@@ -8,6 +8,7 @@ import com.yugo.auth.entity.VerificationRequest;
 import com.yugo.auth.entity.enums.*;
 import com.yugo.auth.exception.InvalidInputException;
 import com.yugo.auth.exception.ResourceNotFoundException;
+import com.yugo.auth.exception.UnauthorizedException;
 import com.yugo.auth.repository.UserDocumentRepository;
 import com.yugo.auth.repository.UserRepository;
 import com.yugo.auth.repository.VerificationRequestRepository;
@@ -148,41 +149,45 @@ public class VerificationService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        List<VerificationRequest> requests = requestRepository.findByUser_Id(user.getId());
-        return requests.stream()
-                .map(request -> VerificationRequestDto.builder()
-                        .requestId(request.getRequestId())
-                        .status(request.getStatus())
-                        .requestType(request.getRequestType())
-                        .createdAt(request.getCreatedAt())
-                        .build())
+        return requestRepository.findByUser_Id(user.getId()).stream()
+                .map(this::mapToDto)
                 .toList();
     }
 
     public List<VerificationRequestDto> getAllVerificationRequests() {
-        final String publicR2Domain = "https://pub-377bdd0bc409455083006a5c41841f12.r2.dev/";
-
-        List<VerificationRequest> requests = requestRepository.findAll();
-        return requests.stream()
-                .map(request -> VerificationRequestDto.builder()
-                        .requestId(request.getRequestId())
-                        .status(request.getStatus())
-                        .requestType(request.getRequestType())
-                        .documents(request.getDocuments().stream()
-                                .map(doc -> {
-                                    String s3Path = doc.getS3Path();
-                                    String publicUrl = generatePublicUrl(s3Path, publicR2Domain);
-                                    return DocumentDto.builder()
-                                            .docId(doc.getDocId())
-                                            .docType(doc.getDocType())
-                                            .s3Path(publicUrl)
-                                            .build();
-                                })
-                                .toList())
-                        .createdAt(request.getCreatedAt())
-                        .build())
+        return requestRepository.findAll().stream()
+                .map(this::mapToDto)
                 .toList();
     }
+
+    /** Fetch one request. Owner sees their own; ADMIN sees any. */
+    public VerificationRequestDto getVerificationRequest(UUID requestId, UUID callerId, boolean isAdmin) {
+        VerificationRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Verification request not found"));
+        if (!isAdmin && !request.getUser().getId().equals(callerId)) {
+            throw new UnauthorizedException("Not allowed to view this verification request");
+        }
+        return mapToDto(request);
+    }
+
+    /** Map a request to its DTO, resolving each document's private path to a public photo URL. */
+    private VerificationRequestDto mapToDto(VerificationRequest request) {
+        return VerificationRequestDto.builder()
+                .requestId(request.getRequestId())
+                .status(request.getStatus())
+                .requestType(request.getRequestType())
+                .documents(request.getDocuments().stream()
+                        .map(doc -> DocumentDto.builder()
+                                .docId(doc.getDocId())
+                                .docType(doc.getDocType())
+                                .s3Path(generatePublicUrl(doc.getS3Path(), PUBLIC_R2_DOMAIN))
+                                .build())
+                        .toList())
+                .createdAt(request.getCreatedAt())
+                .build();
+    }
+
+    private static final String PUBLIC_R2_DOMAIN = "https://pub-377bdd0bc409455083006a5c41841f12.r2.dev/";
 
     private String generatePublicUrl(String s3Path, String publicBaseUrl) {
         // s3Path: https://<bucket>.r2.cloudflarestorage.com/yugo-files/<key>
