@@ -71,7 +71,8 @@ public class AuthExceptionHandler extends GlobalExceptionHandler {
         if (ex instanceof AuthenticationCredentialsNotFoundException ||
                 ex instanceof BadCredentialsException ||
                 ex instanceof UnauthorizedException) {
-            log.warn("Handled authentication exception: {}", ex.getMessage(), ex);
+            // Routine (no/expired session, wrong password) — log the message, not a stacktrace.
+            log.info("Auth 401: {}", ex.getMessage());
             return respond(HttpStatus.UNAUTHORIZED, ex.getMessage());
         }
 
