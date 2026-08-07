@@ -397,6 +397,10 @@ public class AuthService {
                 .emailVerified(user.isEmailVerified())
                 .kycStatus(user.getKycStatus() != null ? user.getKycStatus().name() : null)
                 .isActive(user.isActive())
+                .failedVerificationAttempts(user.getFailedVerificationAttempts())
+                .verificationLockUntil(user.getVerificationLockUntil())
+                .createdAt(user.getCreatedAt())
+                .updatedAt(user.getUpdatedAt())
                 .build();
     }
 
