@@ -198,7 +198,10 @@ public class AuthService {
                 .password(passwordEncoder.encode(registerRequest.getPassword()))
                 .fullName(registerRequest.getFullName())
                 .role(Role.PASSENGER)
-                .userType(registerRequest.getUserType() != null ? registerRequest.getUserType() : UserType.REGULAR)
+                // Always REGULAR at signup. A concession (STUDENT/SENIOR/DISABLED) carries a
+                // fare discount, so it may only be granted by an approved verification —
+                // otherwise anyone could self-declare one and ride cheap forever.
+                .userType(UserType.REGULAR)
                 .active(true)
                 .phoneVerified(phoneVerified)
                 .emailVerified(false)

@@ -24,6 +24,11 @@ public class RegisterRequest {
     private String phone;
     private String password;
     private Role role;
+    /**
+     * Ignored at registration — kept only so older app builds don't fail validation.
+     * Concessions are granted by verification review, never by self-declaration.
+     */
+    @io.swagger.v3.oas.annotations.media.Schema(hidden = true)
     private UserType userType = UserType.REGULAR;
     private OtpType otpType = OtpType.PHONE;
     private String otpCode;
