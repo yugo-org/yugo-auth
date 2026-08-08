@@ -41,6 +41,9 @@ public class SecurityConfig {
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/otp/**",
+                                // Forgotten password: by definition the caller can't be logged in.
+                                "/api/v1/auth/password/reset-request",
+                                "/api/v1/auth/password/reset",
                                 "/api/v1/auth/validate",
                                 "/api/v1/users/*/validate",
                                 "/api/v1/users/*/type",
