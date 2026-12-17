@@ -47,7 +47,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/validate",
                                 "/api/v1/users/*/validate",
                                 "/api/v1/users/*/type",
-                                "/api/v1/users/ids",
+                                "/api/v1/users/ids",   // /ids, /type, /internal: see InternalApiFilter
                                 "/api/auth/validate",
                                 "/api/users/*/validate",
                                 "/internal/**"
