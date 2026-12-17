@@ -1,238 +1,111 @@
+# yugo-auth
 
-# 🚀 yugo-auth
+Authentication, user accounts, organizations and KYC verification for the Yugo transit platform.
 
-`yugo-auth` is the **authentication and authorization microservice** of the **Yugo Smart Mobility Platform**. It manages user registration, login, OTP verification, secure JWT-based sessions, role-based access, document verification, and integrations with Cloudflare R2, Twilio, PostgreSQL, and Redis.
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 3.5.0](https://img.shields.io/badge/Spring_Boot-3.5.0-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-000000?logo=jsonwebtokens&logoColor=white)
+![Cloudflare R2](https://img.shields.io/badge/Cloudflare_R2-F38020?logo=cloudflare&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
----
+## What it does
 
-## 📚 Table of Contents
+Issues the JWTs that [yugo-gateway](https://github.com/yugo-org/yugo-gateway) validates, and owns users, fleet organizations and document verification. Other Yugo services call it to look up users. Shared types come from [yugo-commons](https://github.com/yugo-org/yugo-commons).
 
-- [✅ Features](#-features)
-- [🛠️ Tech Stack](#️-tech-stack)
-- [🚀 Getting Started](#-getting-started)
-  - [⚙️ Prerequisites](#️-prerequisites)
-  - [📁 Environment Variables](#-environment-variables)
-  - [📦 Running Locally](#-running-locally)
-  - [🐳 Running with Docker Compose](#-running-with-docker-compose)
-- [🧪 Testing](#-testing)
-- [🌐 API Endpoints](#-api-endpoints)
-- [📂 Project Structure](#-project-structure)
-- [🧑‍💻 Development Notes](#-development-notes)
-- [📄 License](#-license)
-- [📬 Contact](#-contact)
+```mermaid
+flowchart LR
+    G[yugo-gateway] --> A[yugo-auth :8081]
+    S[trip, routing, analytics] --> A
+    A --> P[(PostgreSQL)]
+    A --> R[(Redis)]
+    A --> F[(Cloudflare R2 / S3)]
+    A -.OTP, testing channel.-> D[Discord webhook]
+    A -->|register| E[yugo-eureka]
+```
 
----
+## Features
 
-## ✅ Features
+- Phone and password login; access token (15 min) plus a rotating refresh token in an HTTP-only cookie (7 days)
+- Logout and token blacklisting in Redis; revocation feed for conductor devices
+- OTP send, verify and password reset. There is no SMS or email provider: codes go to a Discord webhook if set, otherwise to the log
+- Roles for passengers, admins, operators and organization staff; organizations and membership
+- Document upload to S3-compatible storage with admin review; concession fares only after approval
 
-- 🔐 JWT-based login & refresh token via HTTP-only cookies
-- 📱 Phone/email OTP for verification and password reset
-- 🧾 Document upload & admin verification (Cloudflare R2-backed)
-- 🔄 Token blacklisting with Redis
-- 👮 Role-based (ADMIN/OPERATOR/PASSENGER) and type-based (REGULAR/STUDENT/...) access control
-- 📤 Email & SMS integration (SendGrid / Twilio)
-- ⚙️ Docker + GitHub Actions for CI/CD
-- 🧪 H2 in-memory DB profile for testing
+## Tech stack
 
----
+Java 21, Spring Boot 3.5.0 (Web, Security, Data JPA, Data Redis), PostgreSQL, Redis, JJWT 0.12.6, AWS S3 SDK, Eureka client.
 
-## 🛠️ Tech Stack
+## Getting started
 
-- **Java 21**
-- **Spring Boot 3.5+**
-- **PostgreSQL**
-- **Redis**
-- **JWT (JJWT 0.12.6)**
-- **Cloudflare R2 (S3-compatible SDK)**
-- **Docker & Docker Compose**
-- **JUnit 5 + Mockito**
-- **GitHub Actions**
+Prerequisites: JDK 21, PostgreSQL with a `yugo_auth` schema, Redis, an S3-compatible bucket, and [yugo-commons](https://github.com/yugo-org/yugo-commons) installed (`./mvnw install` in that repo).
 
----
-
-## 🚀 Getting Started
-
-### ⚙️ Prerequisites
-
-- Java 23
-- Maven
-- Docker & Docker Compose
-
-### 📁 Environment Variables
-
-Create a `.env` file based on `.env.example` with the following keys:
-
-```env
-DB_URL=jdbc:postgresql://localhost:5432/yugo_auth
-DB_USERNAME=postgres
-DB_PASSWORD=your_db_pass
-
-REDIS_HOST=localhost
-REDIS_PORT=6379
-
-JWT_SECRET=your_jwt_secret_key
-
-S3_BUCKET_NAME=yugo-files
-S3_ACCESS_KEY=your_r2_access
-S3_SECRET_KEY=your_r2_secret
-S3_REGION=auto
-S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com
-
-MAIL_HOST=smtp.yourprovider.com
-MAIL_USERNAME=your@mail.com
-MAIL_PASSWORD=your_mail_password
-
-TWILIO_ACCOUNT_SID=...
-TWILIO_AUTH_TOKEN=...
-TWILIO_PHONE_NUMBER=+1...
-````
-
-> You can also pass these as Docker secrets or GitHub Actions secrets in production.
-
----
-
-### 📦 Running Locally
-
-1. Start dependencies:
-
-   ```bash
-   docker-compose up -d auth-db auth-redis
-   ```
-
-2. Run app:
-
-   ```bash
-   ./mvnw spring-boot:run
-   ```
-
-3. App runs on:
-   `http://localhost:8081`
-
----
-
-### 🐳 Running with Docker Compose
-
-To run the service in containerized mode:
+| Variable | Description |
+|---|---|
+| `DB_URL` | JDBC URL (default points at host `yugo-postgres`, database `yugodb`) |
+| `DB_USERNAME`, `DB_PASSWORD` | Database credentials |
+| `REDIS_HOST`, `REDIS_PORT` | Redis (default `yugo-redis:6379`) |
+| `JWT_SECRET` | Base64-encoded signing key, same as the gateway |
+| `INTERNAL_SECRET` | Internal API secret (`internal.api.secret`) |
+| `S3_BUCKET_NAME`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`, `S3_ENDPOINT` | Document storage |
+| `OTP_DISCORD_WEBHOOK` | Optional OTP delivery webhook for testing |
+| `COOKIE_DOMAIN`, `COOKIE_SECURE`, `COOKIE_SAME_SITE`, `COOKIE_PATH` | Refresh cookie settings; set `COOKIE_SECURE=false` for plain HTTP |
+| `EUREKA_HOST` | Eureka hostname (default `yugo-eureka`) |
+| `EUREKA_USER` | Eureka basic-auth user |
+| `EUREKA_PASSWORD` | Eureka basic-auth password (match the Eureka server) |
 
 ```bash
-docker-compose up --build
+./mvnw spring-boot:run
 ```
 
-Access: `http://localhost:8081`
+Runs on port 8081, with Swagger UI at `/docs`. Hibernate creates and updates tables on startup (`ddl-auto=update`); the SQL files in `db/migration` are not run automatically.
 
-> Default port is `8081`. You can change it in `application.yml`.
-
----
-
-## 🧪 Testing
-
-Run tests:
+Docker (run from the directory that contains both `yugo-commons` and `yugo-auth`):
 
 ```bash
-./mvnw test
+docker build -f yugo-auth/Dockerfile -t yugo-auth .
 ```
 
-Test profile uses:
+The image exposes port 8081.
 
-* H2 in-memory DB
-* Mock Redis
-* Mock mail/SMS sender
+## API
 
-Test reports generated at `target/surefire-reports/`.
+All paths are under `/api/v1`.
 
----
+| Method | Path | Description |
+|---|---|---|
+| POST | `/auth/register`, `/auth/login` | Create account, sign in |
+| POST | `/auth/refresh`, `/auth/logout` | Refresh or end a session |
+| GET | `/auth/me` | Current user |
+| POST | `/auth/otp/send`, `/auth/otp/verify`, `/auth/otp/resend` | One-time passwords |
+| POST | `/auth/password/reset-request`, `/auth/password/reset` | Forgotten password |
+| GET | `/auth/revocations?since=` | Revocations for offline devices |
+| GET | `/users`, `/users/{userId}` | List (admin) and fetch users |
+| PATCH | `/users/{userId}`, `/users/{userId}/role`, `/active`, `/password` | Update profile; admin actions |
+| DELETE | `/users/{userId}` | Delete user (admin) |
+| POST, GET | `/organizations`, `/organizations/{orgId}`, `/organizations/{orgId}/members` | Organizations and members |
+| DELETE | `/organizations/{orgId}/members/{userId}` | Remove member |
+| POST | `/operators` | Create operator (admin) |
+| POST | `/documents/upload` | Upload a KYC document |
+| POST | `/verification/request` | Submit for verification |
+| GET | `/verification/request/{requestId}`, `/verification/user/{userId}`, `/verification/requests` | View requests |
+| POST | `/verification/{requestId}/review` | Approve or reject (admin) |
 
-## 🌐 API Endpoints
-
-All endpoints are prefixed with `/api/auth`.
-
-### 🔐 Auth
-
-| Method | Endpoint         | Description         |
-| ------ | ---------------- | ------------------- |
-| POST   | `/login`         | Login via phone     |
-| POST   | `/register`      | Register a new user |
-| POST   | `/logout`        | Invalidate session  |
-| POST   | `/token/refresh` | Refresh JWT         |
-| GET    | `/status`        | Health check        |
-
-**Example login request**:
-
-```json
-{
-  "phone": "9800000000",
-  "password": "secure123"
-}
-```
-
-### 🔄 OTP (Phone/Email)
-
-| Method | Endpoint      | Description |
-| ------ |---------------| ----------- |
-| POST   | `/otp/send`   | Send OTP    |
-| POST   | `/otp/verify` | Verify OTP  |
-
-```json
-{
-  "identifier": "9800000000",
-  "otp": "123456",
-  "type": "PHONE"
-}
-```
-
-### 📤 Document
-
-| Method | Endpoint            | Description           |
-| ------ | ------------------- | --------------------- |
-| POST   | `/documents/upload` | Upload user document  |
-| POST   | `/documents/verify` | Admin verify document |
-
-> Upload uses `multipart/form-data`.
-
----
-
-## 📂 Project Structure
+## Project layout
 
 ```
-com/
-└── yugo-auth/
-    ├── config/         # Configuration (security, mail, etc.)
-    ├── controller/     # REST API endpoints
-    ├── dto/            # Data transfer objects
-    ├── entity/         # JPA entities
-    ├── exception/      # Global error handling
-    ├── repository/     # JPA Repositories
-    ├── security/       # JWT filters, user details
-    ├── service/        # Business logic
-    └── YugoAuthApplication.java
+src/main/java/com/yugo/auth/
+  config/ controller/ dto/ entity/ exception/
+  repository/ security/ service/ spec/
+src/main/resources/db/migration/   schema SQL
 ```
 
----
+## Part of Yugo
 
-## 🧑‍💻 Development Notes
+Yugo is a smart public transit platform for Kathmandu: NFC/QR fare payment and live bus tracking. See all repositories at https://github.com/yugo-org.
 
-* OTPs are stored in Redis with rate limiting.
-* JWTs are stateless, refresh token revocation via Redis.
-* Cloudflare R2 is used for document storage (via S3-compatible SDK).
-* Uses GitHub Actions (`.github/workflows/ci.yml`) to:
+## License
 
-    * Run tests
-    * Build Docker image
-    * Push to DockerHub (`subashdhami/yugo-auth`)
-
----
-
-## 📄 License
-
-Licensed under the [MIT License](./LICENSE).
-
----
-
-## 📬 Contact
-
-For contributions, issues, or feature requests:
-
-* GitHub Issues: [yugo-auth/issues](https://github.com/yugo-org/yugo-auth/issues)
-* Email: `subashdhamee@gmail.com`
-
-```
+[MIT](LICENSE)
