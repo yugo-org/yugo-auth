@@ -25,7 +25,7 @@ public class OtpService {
     @Value("${app.otp.expiry-minutes:5}")
     private long otpExpirationMinutes;
 
-    // Testing channel: post OTPs to a Discord webhook. Unset -> falls back to logging.
+    // Testing channel: post OTPs to a Discord webhook. Unset -> the code is only logged at DEBUG.
     @Value("${app.otp.discord-webhook:}")
     private String discordWebhook;
 
@@ -44,12 +44,10 @@ public class OtpService {
     public boolean verifyOtp(String recipient, String code, OtpType otpType) {
         String otpKey = buildKey(recipient, otpType);
         String storedCode = redisTemplate.opsForValue().get(otpKey);
-        log.info("🔍 Verifying OTP - key: {}, input: {}, stored: {}", otpKey, code, storedCode);
 
         if (storedCode != null && storedCode.equals(code)) {
             redisTemplate.delete(otpKey);
             String verifiedKey = "verified:" + otpType.name() + ":" + recipient;
-            System.out.println("Setting verified key: " + verifiedKey);
             redisTemplate.opsForValue().set(verifiedKey, "true"); // set value
             redisTemplate.expire(verifiedKey, Duration.ofMinutes(10)); // explicitly set TTL
 
@@ -58,7 +56,7 @@ public class OtpService {
             return true;
         }
 
-        log.warn("❌ OTP verification failed - key: {}, input: {}", otpKey, code);
+        log.warn("OTP verification failed - key: {}", otpKey);
         return false;
     }
 
@@ -75,14 +73,15 @@ public class OtpService {
         return String.format("%06d", RANDOM.nextInt(1_000_000));
     }
 
-    /** Deliver the OTP to the Discord test channel; log-only if no webhook is configured. */
+    /** Deliver the OTP to the Discord test channel; DEBUG log only if no webhook is configured. */
     private void deliver(String to, String code, OtpType otpType) {
         String channel = (otpType == OtpType.EMAIL || otpType == OtpType.PASSWORD_RESET) ? "Email" : "Phone";
         String text = String.format(
                 "**Yugo OTP**%nPurpose: %s%n%s: `%s`%nCode: **%s**%nValid: %d min",
                 otpType, channel, to, code, otpExpirationMinutes);
         if (discordWebhook == null || discordWebhook.isBlank()) {
-            log.info("📲 OTP for {} [{}]: {} (no delivery channel configured)", to, otpType, code);
+            log.warn("No OTP delivery channel configured for {} [{}]", to, otpType);
+            log.debug("OTP code: {}", code);
             return;
         }
         try {
