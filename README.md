@@ -11,6 +11,8 @@ Authentication, user accounts, organizations and KYC verification for the Yugo t
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
+[Yugo overview](https://github.com/yugo-org) · [Architecture](https://github.com/yugo-org#architecture) · [Run the platform](https://github.com/yugo-org/yugo-infra)
+
 ## What it does
 
 Issues the JWTs that [yugo-gateway](https://github.com/yugo-org/yugo-gateway) validates, and owns users, fleet organizations and document verification. Other Yugo services call it to look up users. Shared types come from [yugo-commons](https://github.com/yugo-org/yugo-commons).
