@@ -30,7 +30,7 @@ flowchart LR
 
 - Phone and password login; access token (15 min) plus a rotating refresh token in an HTTP-only cookie (7 days)
 - Logout and token blacklisting in Redis; revocation feed for conductor devices
-- OTP send, verify and password reset. There is no SMS or email provider: codes go to a Discord webhook if set, otherwise to the log
+- OTP send, verify and password reset. There is no SMS or email provider: codes go to a Discord webhook if set, otherwise to the log at DEBUG level only
 - Roles for passengers, admins, operators and organization staff; organizations and membership
 - Document upload to S3-compatible storage with admin review; concession fares only after approval
 
